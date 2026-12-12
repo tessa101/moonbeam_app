@@ -154,12 +154,30 @@ nonisolated struct UpNowFormatterTests {
         #expect(upNow.state == .notUpYet(countdown: "in 14h 13m"))
     }
 
-    @Test("Set for today uses the confirmed late-tonight wording after midnight")
-    func downTomorrow() throws {
-        let upNow = formatter.down(nextRise: try Self.date(10, 3, 9, 12), at: try Self.now(), in: Self.losAngelesZone)
+    /// "Tonight" only for a rise in the small hours (Tessa, 2026-12-12: a
+    /// 9:41 AM rise read "Back late tonight").
+    @Test("After today's set, a small-hours rise is late tonight")
+    func downLateTonight() throws {
+        let upNow = formatter.down(nextRise: try Self.date(10, 3, 0, 20), at: try Self.now(), in: Self.losAngelesZone)
 
-        #expect(upNow.state == .setForToday(nextRise: "Back late tonight, 9:12\(Self.nbsp)AM"))
-        #expect(upNow.accessibilityLabel == "Moon set for today. Back late tonight at 9:12\(Self.nbsp)AM.")
+        #expect(upNow.state == .setForToday(nextRise: "Back late tonight, 12:20\(Self.nbsp)AM"))
+        #expect(upNow.accessibilityLabel == "Moon set for today. Back late tonight at 12:20\(Self.nbsp)AM.")
+    }
+
+    @Test("After today's set, a rise from 5 AM tomorrow is tomorrow's", arguments: [(5, 0), (9, 12)])
+    func downTomorrow(hour: Int, minute: Int) throws {
+        let upNow = formatter.down(nextRise: try Self.date(10, 3, hour, minute), at: try Self.now(), in: Self.losAngelesZone)
+        let time = hour == 5 ? "5:00\(Self.nbsp)AM" : "9:12\(Self.nbsp)AM"
+
+        #expect(upNow.state == .setForToday(nextRise: "Rises tomorrow, \(time)"))
+        #expect(upNow.accessibilityLabel == "Moon set for today. Rises tomorrow at \(time).")
+    }
+
+    @Test("A rise four minutes before the cutoff is still tonight")
+    func downJustBeforeCutoff() throws {
+        let upNow = formatter.down(nextRise: try Self.date(10, 3, 4, 56), at: try Self.now(), in: Self.losAngelesZone)
+
+        #expect(upNow.state == .setForToday(nextRise: "Back late tonight, 4:56\(Self.nbsp)AM"))
     }
 
     /// Tomorrow can have no moonrise; the next is then just after midnight.
@@ -167,7 +185,8 @@ nonisolated struct UpNowFormatterTests {
     func downLaterInTheWeek() throws {
         let upNow = formatter.down(nextRise: try Self.date(10, 4, 0, 5), at: try Self.now(), in: Self.losAngelesZone)
 
-        #expect(upNow.state == .setForToday(nextRise: "Back late tonight, 12:05\(Self.nbsp)AM"))
+        #expect(upNow.state == .setForToday(nextRise: "Rises Sun 12:05\(Self.nbsp)AM"))
+        #expect(upNow.accessibilityLabel == "Moon set for today. Rises Sunday 12:05\(Self.nbsp)AM.")
     }
 
     @Test("Down with no rise in reach: no right side")

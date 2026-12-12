@@ -27,6 +27,11 @@ nonisolated struct UpNowFormatter {
 
     private static let secondsPerMinute: TimeInterval = 60
 
+    /// A rise after midnight earlier than this hour reads as "late
+    /// tonight"; later, it's tomorrow's (Tessa, 2026-12-12: a 9:41 AM rise
+    /// was called "Back late tonight").
+    static let lateTonightCutoffHour = 5
+
     // MARK: - Configuration
 
     private let times: MoonTableFormatter
@@ -73,8 +78,10 @@ nonisolated struct UpNowFormatter {
 
     // MARK: - Moon down
 
-    /// A minute-updated countdown before today's rise, or the confirmed
-    /// late-tonight return wording after today's set.
+    /// A minute-updated countdown before today's rise; after today's set,
+    /// the next rise: "Back late tonight, 12:20 AM" only before
+    /// `lateTonightCutoffHour` tomorrow, otherwise "Rises tomorrow, 9:41 AM",
+    /// or "Rises Sun 9:41 AM" further out.
     ///
     /// - Parameter nextRise: the next moonrise after `now`; `nil` leaves the
     ///   right side empty.
@@ -97,11 +104,25 @@ nonisolated struct UpNowFormatter {
             )
         }
         let time = times.time(nextRise, in: timeZone)
-        let shown = "Back late tonight, \(time)"
+        let isTomorrow = calendar.date(byAdding: .day, value: 1, to: now)
+            .map { calendar.isDate(nextRise, inSameDayAs: $0) } ?? false
+        let shown: String
+        let spoken: String
+        if isTomorrow, calendar.component(.hour, from: nextRise) < Self.lateTonightCutoffHour {
+            shown = "Back late tonight, \(time)"
+            spoken = "Back late tonight at \(time)."
+        } else if isTomorrow {
+            shown = "Rises tomorrow, \(time)"
+            spoken = "Rises tomorrow at \(time)."
+        } else {
+            let next = times.nextEventText(nextRise, in: timeZone)
+            shown = "Rises \(next.shown)"
+            spoken = "Rises \(next.spoken)."
+        }
         return UpNow(
             state: .setForToday(nextRise: shown),
             title: Self.setForTodayTitle,
-            accessibilityLabel: "Moon set for today. Back late tonight at \(time)."
+            accessibilityLabel: "Moon set for today. \(spoken)"
         )
     }
 
