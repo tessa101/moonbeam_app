@@ -1457,6 +1457,7 @@ final class LocationViewModel {
                 authState: locationService.authorizationState,
                 isPreciseLocationOff: locationService.isPreciseLocationOff,
                 moonDay: moonTable?.moonDay,
+                tripSet: moonTable?.shownSet,
                 isToday: isOnToday
             )
         )

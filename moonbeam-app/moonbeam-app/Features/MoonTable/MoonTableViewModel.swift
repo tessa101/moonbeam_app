@@ -56,7 +56,10 @@ final class MoonTableViewModel {
     /// day without (`nil` when that's more than a day away). The map draws
     /// its line (MAP.md §3.4).
     let shownRise: MoonEvent?
-    /// Likewise for moonset.
+    /// The moonset the set column shows: the first after `shownRise`, so
+    /// the day owns the trip that rises on it and never starts with a set
+    /// (Tessa, 2026-12-12). Often the next morning. The compass's moonset
+    /// target and the map use it too.
     let shownSet: MoonEvent?
 
     /// "Waning Gibbous".
@@ -88,16 +91,26 @@ final class MoonTableViewModel {
         self.day = day
         self.moonDay = moonDay
 
-        // Only a day missing a rise or set needs the next day's, for "After
-        // midnight, Sun 12:20 AM" (COMPASS-1.1.md §9.10).
-        let nextDay: MoonDay? = if moonDay.rise == nil || moonDay.set == nil {
-            Self.dayAfter(day, in: place.timeZone).map { moonService.moonDay(for: place, on: $0) }
+        // The next day, unless the day's set already follows its rise: for
+        // "After midnight, Sun 12:20 AM" on a day without a rise or set
+        // (COMPASS-1.1.md §9.10), and for the trip's set, which often falls
+        // the next morning.
+        let setsSameDay: Bool = if let dayRise = moonDay.rise, let daySet = moonDay.set {
+            daySet.date > dayRise.date
         } else {
-            nil
+            false
         }
-        shownRise = moonDay.rise ?? nextDay?.rise
-        shownSet = moonDay.set ?? nextDay?.set
-        rise = Self.column(
+        let nextDay: MoonDay? = setsSameDay ? nil : Self.day(after: day, by: 1, in: place.timeZone)
+            .map { moonService.moonDay(for: place, on: $0) }
+        let rise = moonDay.rise ?? nextDay?.rise
+        shownRise = rise
+        let tripSet = Self.firstSet(
+            after: rise,
+            candidates: [moonDay.set, nextDay?.set],
+            later: { Self.day(after: day, by: 2, in: place.timeZone).flatMap { moonService.moonDay(for: place, on: $0).set } }
+        )
+        shownSet = tripSet ?? moonDay.set ?? nextDay?.set
+        self.rise = Self.column(
             .rise,
             moonDay.rise,
             next: nextDay?.rise,
@@ -105,20 +118,36 @@ final class MoonTableViewModel {
             deviceTimeZone: deviceTimeZone,
             formatter: formatter
         )
-        set = Self.column(
-            .set,
-            moonDay.set,
-            next: nextDay?.set,
-            place: place,
-            deviceTimeZone: deviceTimeZone,
-            formatter: formatter
-        )
+        if let tripSet {
+            let isLaterDay = !Self.calendar(in: place.timeZone).isDate(tripSet.date, inSameDayAs: day)
+            set = Self.setColumn(
+                tripSet,
+                isLaterDay: isLaterDay,
+                place: place,
+                deviceTimeZone: deviceTimeZone,
+                formatter: formatter
+            )
+        } else {
+            set = Self.column(
+                .set,
+                moonDay.set,
+                next: nextDay?.set,
+                place: place,
+                deviceTimeZone: deviceTimeZone,
+                formatter: formatter
+            )
+        }
 
-        phaseName = formatter.phaseName(for: moonDay.phase)
+        // A principal phase that falls on this day names it ("Full Moon"),
+        // so the header agrees with the footnote's "Full moon" (Tessa,
+        // 2026-12-12: the header read "Waning Gibbous · 99% lit"). The
+        // percentage stays tonight's midnight's (FR5).
+        let shownPhase = moonService.exactPrincipalPhase(on: day, in: place.timeZone) ?? moonDay.phase
+        phaseName = formatter.phaseName(for: shownPhase)
         illuminationText = formatter.lit(moonDay.illumination)
         illuminationPercentText = formatter.percentLit(moonDay.illumination)
         phaseAccessibilityLabel = formatter.phaseAccessibilityLabel(
-            phase: moonDay.phase,
+            phase: shownPhase,
             illumination: moonDay.illumination
         )
         glyph = PhaseGlyphGeometry(illumination: moonDay.illumination, phaseAngle: moonDay.phaseAngle)
@@ -126,11 +155,55 @@ final class MoonTableViewModel {
 
     // MARK: - Helpers
 
-    /// The start of the day after `day` in `timeZone`.
-    private static func dayAfter(_ day: Date, in timeZone: TimeZone) -> Date? {
+    private static func calendar(in timeZone: TimeZone) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day))
+        return calendar
+    }
+
+    /// The start of the day `count` days after `day` in `timeZone`.
+    private static func day(after day: Date, by count: Int, in timeZone: TimeZone) -> Date? {
+        let calendar = Self.calendar(in: timeZone)
+        return calendar.date(byAdding: .day, value: count, to: calendar.startOfDay(for: day))
+    }
+
+    /// The first set after `rise`: today's or tomorrow's, else the day
+    /// after's (`later`, looked up only when needed). `nil` without a rise.
+    private static func firstSet(
+        after rise: MoonEvent?,
+        candidates: [MoonEvent?],
+        later: () -> MoonEvent?
+    ) -> MoonEvent? {
+        guard let rise else { return nil }
+        if let found = candidates.compactMap({ $0 }).first(where: { $0.date > rise.date }) { return found }
+        return later().flatMap { $0.date > rise.date ? $0 : nil }
+    }
+
+    /// The set column for the trip's set: "↓ Sets tomorrow" when it falls
+    /// after the selected day.
+    private static func setColumn(
+        _ moonEvent: MoonEvent,
+        isLaterDay: Bool,
+        place: Place,
+        deviceTimeZone: TimeZone,
+        formatter: MoonTableFormatter
+    ) -> Column {
+        let abbreviation = formatter.timeZoneAbbreviation(for: place, at: moonEvent.date, deviceTimeZone: deviceTimeZone)
+        return Column(
+            title: isLaterDay ? MoonTableFormatter.setsTomorrowTitle : formatter.eventTitle(.set),
+            detail: .time(
+                formatter.timeText(moonEvent.date, in: place.timeZone),
+                timeZone: abbreviation,
+                direction: formatter.direction(for: moonEvent.azimuth)
+            ),
+            accessibilityLabel: formatter.accessibilityLabel(
+                for: .set,
+                moonEvent,
+                place: place,
+                timeZoneAbbreviation: abbreviation,
+                dayContext: isLaterDay ? MoonTableFormatter.tomorrowContext : nil
+            )
+        )
     }
 
     /// - Parameter next: the same event on the next day, for a day without

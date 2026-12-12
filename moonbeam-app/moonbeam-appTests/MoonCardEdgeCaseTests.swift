@@ -45,10 +45,13 @@ struct MoonCardEdgeCaseTests {
             }
             #expect(text == "After midnight" && next != nil)
         case .missingSet:
-            guard case let .missing(text, next) = table.set.detail else {
-                Issue.record("Expected a missing set"); return
+            // A day owns the trip that rises on it (Tessa, 2026-12-12): with
+            // no set before midnight, the set column is tomorrow's, not a
+            // gap.
+            guard case .time = table.set.detail else {
+                Issue.record("Expected tomorrow's set"); return
             }
-            #expect(text == "After midnight" && next != nil)
+            #expect(table.set.title == MoonTableFormatter.setsTomorrowTitle)
         case .noEvents:
             for column in [table.rise, table.set] {
                 guard case let .missing(text, next) = column.detail else {

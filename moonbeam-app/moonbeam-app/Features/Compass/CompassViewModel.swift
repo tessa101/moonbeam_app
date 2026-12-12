@@ -745,7 +745,7 @@ final class CompassViewModel {
             if let rise = moonDay.rise {
                 rebuilt.append(CompassTarget(kind: .moonrise, azimuth: rise.azimuth))
             }
-            if let set = moonDay.set {
+            if let set = context.tripSet ?? moonDay.set {
                 rebuilt.append(CompassTarget(kind: .moonset, azimuth: set.azimuth))
             }
         }
@@ -835,7 +835,7 @@ final class CompassViewModel {
         if showsLocationOffPrompt, let place = context.place, let moonDay = context.moonDay {
             crossesSouth = CompassGhostGeometry.crossesSouth(latitude: place.latitude)
             rise = moonDay.rise?.azimuth
-            set = moonDay.set?.azimuth
+            set = (context.tripSet ?? moonDay.set)?.azimuth
             if context.isToday {
                 let position = moonService.moonPosition(for: place, at: moment)
                 if position.isUp {

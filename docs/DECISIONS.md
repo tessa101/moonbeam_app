@@ -1937,3 +1937,10 @@ From a recording of Got it → noCity (0.23 s of pure black, then an empty beat,
 - 1.0 is live in the App Store, so the map build is 1.1 (12): App Store Connect takes no more 1.0 builds, and a new feature is a minor version. Considered: 1.0.12 (reads as twelve bug-fix releases and mixes in the build number).
 - Build numbers keep counting up across versions (…11, 12, 13), never reset. Patch versions (1.1.1) are for fix-only releases.
 
+## 2026-12-12: A day owns the trip that rises on it (Tessa, from Irvine testing)
+- Rule: a day's card shows its rise and the set after it, even the next morning ("↓ Sets tomorrow"); never this morning's set from the trip before; no "no moonrise" state (PRODUCT FR6, DAY-TRIP.md).
+- "Tonight" only for a rise before 5 AM (`lateTonightCutoffHour`); later it's "Rises tomorrow". The footnote no longer repeats the next rise Up now already gives.
+- A principal phase on the day names the header ("Full Moon · 99% lit") so it matches the footnote; the percentage stays tonight's midnight's.
+- Built without changing `MoonDay` or `MoonService`: the table finds the trip's set from the next day's `MoonDay` (looked up only when the day's set doesn't follow its rise), and the compass takes it through `CompassContext.tripSet`. Considered: redefining `MoonDay.set` as the trip's set (a model change that would ripple through the compass, voice and engine tests).
+- Issue 3 (today shows last night's trip) is planned with open decisions in DAY-TRIP.md §4.
+

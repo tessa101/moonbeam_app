@@ -41,6 +41,8 @@ struct MoonTableViewModelTests {
 
     /// Deliberately far from the real clock, so "uses `Date()`" can't pass by
     /// accident.
+    private static let oneHour: TimeInterval = 3_600
+
     private static func farDay() throws -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = losAngelesZone
@@ -68,10 +70,11 @@ struct MoonTableViewModelTests {
     @Test("The day reaches the moon service and is kept")
     func dayReachesTheService() throws {
         let day = try Self.farDay()
-        // A rise and a set, so there's no next-day lookup for "After midnight".
+        // A rise, then a set the same day: no next-day lookup, neither for
+        // "After midnight" nor for the trip's set.
         let service = FakeMoonService(
             rise: MoonEvent(date: day, azimuth: 72),
-            set: MoonEvent(date: day, azimuth: 288)
+            set: MoonEvent(date: day.addingTimeInterval(Self.oneHour), azimuth: 288)
         )
 
         let table = Self.makeTable(service, day: day)

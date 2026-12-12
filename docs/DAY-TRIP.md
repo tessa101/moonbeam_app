@@ -1,0 +1,68 @@
+# Day trip: what a day's card shows
+
+Status: issues 1–2 built 2026-12-12 (not built in Xcode yet); issue 3 planned, needs decisions (§4). From Tessa's
+testing in Irvine, CA, sent from her other chat.
+
+## 1. Rule
+
+A day owns the trip that **rises** on it: rise, then set, even next morning. Never start a day with a set. No
+"no moonrise" state. (PRODUCT FR6.)
+
+## 2. Issue 1: next-morning rise called "tonight" (built)
+
+Dec 11, 7:10 PM (set 7:02 PM) read "Set for today · Back late tonight, 9:41 AM", footnote "Rises after midnight at
+9:41 AM"; same on Nov 8 at 6:50 AM.
+
+- Up now: "Back late tonight, 12:20 AM" only for a rise before `UpNowFormatter.lateTonightCutoffHour` (5 AM)
+  tomorrow; otherwise "Rises tomorrow, 9:41 AM"; further out "Rises Sun 9:41 AM".
+- Footnote (`MoonVoice`): no longer repeats a next rise that's after today (Up now says it); returns `nil` then,
+  or "Full moon today." / the new-moon line on those days. "No moonrise today" / "No moonset today" are gone: those
+  cases fall through to the usual copy, or "Sets tomorrow at 1:10 AM."
+
+## 3. Issue 2: next-day set read like this morning (built)
+
+Nov 24: rise 4:42 PM, set 6:46 AM; the 6:46 AM was this morning's set, from the trip before.
+
+- `MoonTableViewModel.shownSet` is the first set after the day's rise (today's, tomorrow's, or the day after's). The
+  set column shows it, titled "↓ Sets tomorrow" when it's after the selected day, spoken "Moonset tomorrow at …". On
+  every day's card, not only today's. The next day is looked up only when the day's set doesn't follow its rise.
+- The compass's moonset target and the location-off ring use the same set (`CompassContext.tripSet`), so the lock
+  and the card agree. The map already used `shownSet`.
+- Header: a principal phase that falls on the day names it ("Full Moon · 99% lit"), so it matches the footnote's
+  "Full moon". The percentage is still tonight's midnight's (FR5).
+
+## 4. Issue 3: the missing trip (planned; decisions needed)
+
+Nov 25, 7:54 AM: today showed last night's trip (rose Nov 24, sets 7:59 AM) and Nov 26 showed the 26th's, so the trip
+rising Nov 25 evening never appeared.
+
+Plan:
+1. Today's main row always shows today's own trip: rise, "Not up yet · in Xh Ym", "Sets tomorrow". Today, the card
+   now uses the live pass ("↑ Rose", "↓ Sets") whenever the moon is up; that becomes: only when the pass rose today.
+   `CompassViewModel.updateUpNow` treats last night's moon as "down" for Up now.
+2. While last night's moon is still up, a footnote: "Last night's moon is still up, low in the WNW. Sets 7:59 AM."
+   It goes once it sets.
+3. A "Now" marker on the compass for that moon (the dial already draws a live Moon target while it's up; label it
+   "Now"), gone after it sets.
+4. The previous day's card shows that trip live (Up now and the live moon on yesterday's card while its trip is up).
+5. Future-day cards fill the empty footnote, e.g. "Up all night. Sets tomorrow at 9:05 AM."
+
+Decisions for Tessa:
+- **No rise of its own today** (the rise slips past midnight) while last night's moon is up: main row shows the next
+  trip ("After midnight · 12:20 AM", "Sets tomorrow") plus the footnote? Proposed: yes.
+- **Compass arc** while last night's moon is up: today's trip (matches the card) or the live pass (matches the moon
+  dot)? Proposed: today's trip, with the "Now" moon dot off the arc.
+- **"Now" marker**: a label beside the existing moon dot, or a different mark? Proposed: the existing dot plus "Now".
+- **Yesterday's card live** (item 4) means running Up now and the live moon on a non-today date, a bigger change than
+  1–3. Proposed: after 1–3 are checked on the phone.
+- **Future-day footnote copy**: which cases? Proposed: "Up all night. Sets tomorrow at …" (rises before ~8 PM, sets
+  after ~5 AM), "Up after midnight. Sets …", "Rises …, sets …" otherwise. Tessa to confirm the wording.
+
+## 5. Verify on the Mac
+
+- `MoonTableTripTests`, `UpNowFormatterTests`, `MoonVoiceTests`, `MoonCardEdgeCaseTests`, `MoonTableViewModelTests`,
+  `LocationViewModelCompassTests`, then the full suite.
+- Watch layout at AX sizes: "↓ Sets tomorrow" is longer than "↓ Moonset" (`MoonCardHeightTests`,
+  `RiseSetLayoutTests`, `AccessibilityFlowLayoutTests`).
+- On the phone in Irvine: Nov 24 (Full Moon header, "Sets tomorrow 7:59 AM"), Dec 11 evening ("Rises tomorrow,
+  9:41 AM", no repeated footnote).

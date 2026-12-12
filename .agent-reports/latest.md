@@ -1,3 +1,17 @@
+# Day-card edge cases 1–2 of 3 (2026-12-12)
+
+From Tessa's other chat (Irvine testing). Not built here (no Xcode).
+Done: (1) Up now "Back late tonight" only before 5 AM, else "Rises tomorrow, 9:41 AM"; footnote doesn't repeat the
+next rise; no "No moonrise/moonset today". (2) Set column = first set after the day's rise, "↓ Sets tomorrow" when
+next day, on all cards; compass moonset target follows (`CompassContext.tripSet`); header names a principal phase on
+the day ("Full Moon · 99% lit").
+Tests: new `MoonTableTripTests`; updated `UpNowFormatterTests`, `MoonVoiceTests`, `MoonCardEdgeCaseTests`,
+`MoonTableViewModelTests`, `LocationViewModelCompassTests`.
+Next: issue 3 (today shows last night's trip), plan and decisions in docs/DAY-TRIP.md §4. Stopped here per the
+report-and-stop rule.
+
+---
+
 # TestFlight 1.1 (12) (2026-11-26)
 
 Tessa: 1.0 is live in the App Store, so the map is 1.1. `MARKETING_VERSION` 1.0 → 1.1 (app target, Debug + Release;

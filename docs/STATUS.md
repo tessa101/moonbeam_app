@@ -1,5 +1,7 @@
 # Status & Handoff
 
+_Day-card edge cases, 2026-12-12 (not built): from Tessa's Irvine testing (sent from her other chat). Built: "tonight" only for a rise before 5 AM, else "Rises tomorrow"; footnote no longer repeats the next rise, no "No moonrise today"; the set column shows the set after the day's rise ("↓ Sets tomorrow"), the compass's moonset target follows it; the header names a principal phase on the day. New `MoonTableTripTests`; Up now, voice, edge-case and count tests updated. **Not compiled or run.** Planned, needs decisions: today showing last night's trip (DAY-TRIP.md §4)._
+
 _1.1 (12) tests, 2026-11-26: Tessa's full ⌘U run shows only the known failures (26 `SentenceTokenTests` accessibility-tree lookups; `PlaceChangeLayoutTests` blank-ink timing). No map or card test failed. Next: archive and upload._
 
 _TestFlight **1.1** (12) prepared, 2026-11-26 (version 1.0 → 1.1: 1.0 is live; DECISIONS.md). First prepared 2026-11-25: Tessa approved the map on the phone. Build number 11 → 12 (app target); notes and What to Test in `docs/TESTFLIGHT-BUILD-12.md`. Not done from the cloud: test runs, Release build, archive and upload (Tessa, on the Mac; checklist in that doc)._

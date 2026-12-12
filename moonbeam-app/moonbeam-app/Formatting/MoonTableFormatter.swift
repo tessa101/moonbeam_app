@@ -99,6 +99,16 @@ nonisolated struct MoonTableFormatter {
         }
     }
 
+    /// The set column when the day's trip sets after the selected day: a day
+    /// owns the trip that rises on it, so its set can fall the next morning
+    /// (Tessa, 2026-12-12: "6:46 AM" read like this morning's).
+    static let setsTomorrowTitle = "↓ Sets tomorrow"
+
+    /// Spoken after the event name for a set on the next day: "Moonset
+    /// tomorrow at 6:46 AM, …".
+    static let tomorrowContext = "tomorrow"
+
+
     // MARK: - No rise or set (COMPASS-1.1.md §9.10)
 
     /// A day with no moonrise is one where the moon rose late the night
@@ -164,18 +174,22 @@ nonisolated struct MoonTableFormatter {
     /// shown: "Moonrise at 11:13 PM Sydney time, AEST, east-northeast, 56
     /// degrees" (the wording of the old "Times shown in Sydney time, AEST"
     /// label; §3.2). Directions are spoken in full, then the degrees.
+    ///
+    /// - Parameter dayContext: said after the event name, e.g. "tomorrow".
     func accessibilityLabel(
         for event: Event,
         _ moonEvent: MoonEvent,
         place: Place,
-        timeZoneAbbreviation: String?
+        timeZoneAbbreviation: String?,
+        dayContext: String? = nil
     ) -> String {
         var time = time(moonEvent.date, in: place.timeZone)
         if let timeZoneAbbreviation {
             time += " \(place.shortName) time, \(timeZoneAbbreviation)"
         }
         let direction = "\(compass.spokenName(for: moonEvent.azimuth)), \(compass.spokenDegrees(for: moonEvent.azimuth))"
-        return "\(eventName(event)) at \(time), \(direction)"
+        let name = dayContext.map { "\(eventName(event)) \($0)" } ?? eventName(event)
+        return "\(name) at \(time), \(direction)"
     }
 
     // MARK: - Helpers
