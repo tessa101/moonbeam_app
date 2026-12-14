@@ -1944,3 +1944,9 @@ From a recording of Got it → noCity (0.23 s of pure black, then an empty beat,
 - Built without changing `MoonDay` or `MoonService`: the table finds the trip's set from the next day's `MoonDay` (looked up only when the day's set doesn't follow its rise), and the compass takes it through `CompassContext.tripSet`. Considered: redefining `MoonDay.set` as the trip's set (a model change that would ripple through the compass, voice and engine tests).
 - Issue 3 (today shows last night's trip) is planned with open decisions in DAY-TRIP.md §4.
 
+## 2026-12-14: Live moment uses a Now strip; footnote wording (Tessa, canvas comments)
+- When last night's moon is still up, a one-line Now strip at the top of the card carries it; the rise/set row is today's trip, joined by the dotted line, with no "Not up yet" middle. Considered: the footnote carrying it (option 1), the middle column carrying it (option 2). DAY-TRIP.md §4a.
+- Today's footnote: "Rises later this evening in the ENE." while the strip shows; afterwards the countdown, "Rises in 9h 37m, in the ENE." Not in the strip.
+- Other days: short and day-neutral, "Rises at noon. Sets after midnight."
+- Still open: day tag style (A beside the time / B in the title) and the Nov 24 phase wording.
+

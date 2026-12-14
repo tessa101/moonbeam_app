@@ -58,6 +58,21 @@ Decisions for Tessa:
 - **Future-day footnote copy**: which cases? Proposed: "Up all night. Sets tomorrow at …" (rises before ~8 PM, sets
   after ~5 AM), "Up after midnight. Sets …", "Rises …, sets …" otherwise. Tessa to confirm the wording.
 
+## 4a. Design canvas and Tessa's calls (2026-12-12 to 12-14)
+
+Mockups: Claude Design canvas "Hello Luna: day tags and last night's moon" (https://claude.ai/artifact/RPyibfjRKcjkGSwhfqaQFE).
+Settled in canvas comments and chat:
+- Live moment, option 3 ("Now strip"): a one-line strip at the top of the card for the moon in the sky now ("Now ·
+  Last night's moon, 286° WNW, 3° up · sets 7:59"). The row below is always today's trip, joined by the dotted line,
+  with no "Not up yet" middle. The strip goes once last night's moon sets.
+- Today's footnote while the strip shows: "Rises later this evening in the ENE." (the day's real direction). After
+  last night's moon has set, the countdown goes in the footnote, not the strip: "Rises in 9h 37m, in the ENE."
+- Days that aren't today get a short, day-neutral footnote, no "today": "Rises at noon. Sets after midnight." Both
+  day-tag mockups use it.
+Still open: day tag A (weekday tag beside the time, "12:53 AM Fri") or B (day in the column title, "↓ Sets Fri", as
+built in 4d3d62f as "↓ Sets tomorrow"); the Nov 24 wording (proposed: header stays "Waning Gibbous · 99% lit",
+footnote "Full this morning, still 99% lit tonight.", undoing the exact-phase header from 4d3d62f).
+
 ## 5. Verify on the Mac
 
 - `MoonTableTripTests`, `UpNowFormatterTests`, `MoonVoiceTests`, `MoonCardEdgeCaseTests`, `MoonTableViewModelTests`,
