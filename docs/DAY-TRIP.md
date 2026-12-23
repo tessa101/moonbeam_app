@@ -83,6 +83,9 @@ Tessa thinks option 5, the bottom sheet, might work. Prototype 12 on the canvas:
 - A sheet over today's card: LIVE badge, "Last night's moon is still up", where it is and when it sets, then
   **See last night's card** (slides to Dec 22's card, live: dimmed "↑ Rose", "Up now", "↓ Sets Wed 6:42 AM") and
   **Not now**.
+- Dialog copy (Tessa's edit on the canvas, 2026-12-22): LIVE badge, then "Last night's moon is still up." (title,
+  two lines, centred), "It sets at 6:42 AM today WNW.", then See last night's card / Not now. The time and direction
+  come from that moon's set.
 - Changed from a bottom sheet to a centred dialog over a dark (85%) backdrop: a sheet left the card's footnote in
   view, so it either showed LIVE twice or swapped content when the sheet closed. The dialog covers the card, so the
   page behind already shows its final state and nothing changes when it closes.
