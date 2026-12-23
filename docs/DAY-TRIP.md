@@ -75,6 +75,19 @@ Still open: day tag A (weekday tag beside the time, "12:53 AM Fri") or B (day in
 built in 4d3d62f as "↓ Sets tomorrow"); the Nov 24 wording (proposed: header stays "Waning Gibbous · 99% lit",
 footnote "Full this morning, still 99% lit tonight.", undoing the exact-phase header from 4d3d62f).
 
+## 4b. After midnight: leaning to the bottom sheet (Tessa, 2026-12-22)
+
+Case: checking after midnight (Dec 23, 12:30 AM). Today is the new day, so the card shows Dec 23's own trip (rise
+4:28 PM, "↓ Sets tomorrow 7:45 AM"), while last night's moon (rose Dec 22, 3:20 PM, sets 6:42 AM) is still up.
+Tessa thinks option 5, the bottom sheet, might work. Prototype 12 on the canvas:
+- A sheet over today's card: LIVE badge, "Last night's moon is still up", where it is and when it sets, then
+  **See last night's card** (slides to Dec 22's card, live: dimmed "↑ Rose", "Up now", "↓ Sets Wed 6:42 AM") and
+  **Not now**.
+- Not now tucks it into a pulsing LIVE button at the top right; tapping it reopens the sheet. Everything goes once
+  that moon sets.
+Open: how often the sheet appears (proposed: the first open of each night while last night's moon is up, then the
+LIVE button only); the same pattern for the morning case (Nov 25, 7:54 AM) so there's one model, not two.
+
 ## 5. Verify on the Mac
 
 - `MoonTableTripTests`, `UpNowFormatterTests`, `MoonVoiceTests`, `MoonCardEdgeCaseTests`, `MoonTableViewModelTests`,
