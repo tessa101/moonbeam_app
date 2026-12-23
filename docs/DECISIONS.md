@@ -1955,3 +1955,8 @@ From a recording of Got it → noCity (0.23 s of pure black, then an empty beat,
 - Now: viewing today, a set after midnight reads "↓ Sets tomorrow", including the live column; any other day reads "↓ Sets Thu" (spoken in full, "Thursday"). `MoonTableViewModel` takes `isToday`; `UpNow.Pass.setContext` carries "tomorrow".
 - This settles the day-tag question for the set column (the day goes in the title, option B); a rise the night before is still open.
 
+## 2026-12-22: Last night's moon after midnight: sheet once a day, then a LIVE row (Tessa)
+- After midnight, while the previous day's moon is still up, a bottom sheet says so once that day, with See last night's card and Not now.
+- Closing it leaves a LIVE row above today's card: "Last night's moon still up. Sets at 6:42 AM." Tapping it goes to last night's card. Both go once that moon sets.
+- Considered: tucking into a top-right LIVE button (too easy to miss), a side tab, a Now/Today toggle, stacked cards, and keeping it on the compass (DAY-TRIP.md §4, canvas 1–12).
+

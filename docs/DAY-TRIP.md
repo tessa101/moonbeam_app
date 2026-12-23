@@ -83,10 +83,12 @@ Tessa thinks option 5, the bottom sheet, might work. Prototype 12 on the canvas:
 - A sheet over today's card: LIVE badge, "Last night's moon is still up", where it is and when it sets, then
   **See last night's card** (slides to Dec 22's card, live: dimmed "↑ Rose", "Up now", "↓ Sets Wed 6:42 AM") and
   **Not now**.
-- Not now tucks it into a pulsing LIVE button at the top right; tapping it reopens the sheet. Everything goes once
-  that moon sets.
-Open: how often the sheet appears (proposed: the first open of each night while last night's moon is up, then the
-LIVE button only); the same pattern for the morning case (Nov 25, 7:54 AM) so there's one model, not two.
+- Closing it (Not now, or tapping outside) leaves a LIVE row above today's card: "● LIVE  Last night's moon still up.
+  Sets at 6:42 AM. ›" (Tessa, 2026-12-22). Tapping the row goes to last night's card. Row and card go once that
+  moon sets.
+- The sheet shows once per day, only on that day, and only when it's after midnight while the previous day's moon
+  is still up (Tessa, 2026-12-22). After it's closed, the row alone carries it for the rest of that moon's time up.
+  Since "still up after midnight" also covers the morning case (Nov 25, 7:54 AM), it's one pattern, not two.
 
 ## 5. Verify on the Mac
 
