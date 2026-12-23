@@ -75,7 +75,7 @@ Still open: day tag A (weekday tag beside the time, "12:53 AM Fri") or B (day in
 built in 4d3d62f as "↓ Sets tomorrow"); the Nov 24 wording (proposed: header stays "Waning Gibbous · 99% lit",
 footnote "Full this morning, still 99% lit tonight.", undoing the exact-phase header from 4d3d62f).
 
-## 4b. After midnight: leaning to the bottom sheet (Tessa, 2026-12-22)
+## 4b. After midnight: a once-a-day dialog, then a LIVE line (Tessa, 2026-12-22)
 
 Case: checking after midnight (Dec 23, 12:30 AM). Today is the new day, so the card shows Dec 23's own trip (rise
 4:28 PM, "↓ Sets tomorrow 7:45 AM"), while last night's moon (rose Dec 22, 3:20 PM, sets 6:42 AM) is still up.
@@ -83,6 +83,9 @@ Tessa thinks option 5, the bottom sheet, might work. Prototype 12 on the canvas:
 - A sheet over today's card: LIVE badge, "Last night's moon is still up", where it is and when it sets, then
   **See last night's card** (slides to Dec 22's card, live: dimmed "↑ Rose", "Up now", "↓ Sets Wed 6:42 AM") and
   **Not now**.
+- Changed from a bottom sheet to a centred dialog over a dark (85%) backdrop: a sheet left the card's footnote in
+  view, so it either showed LIVE twice or swapped content when the sheet closed. The dialog covers the card, so the
+  page behind already shows its final state and nothing changes when it closes.
 - Closing it (Not now, or tapping outside) leaves a LIVE line in today's card, in place of the bullet footnote:
   "● LIVE  Last night's moon still up. Sets at 6:42 AM. ›" (Tessa, 2026-12-22). Tapping it goes to last night's
   card. Once that moon sets, the line goes and today's footnote returns ("Rises later today in the ENE."). Canvas:

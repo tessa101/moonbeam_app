@@ -1960,3 +1960,6 @@ From a recording of Got it → noCity (0.23 s of pure black, then an empty beat,
 - Closing it leaves a LIVE line in today's card, replacing the bullet footnote: "Last night's moon still up. Sets at 6:42 AM." Tapping it goes to last night's card. Once that moon sets, today's footnote returns.
 - Considered: tucking into a top-right LIVE button (too easy to miss), a side tab, a Now/Today toggle, stacked cards, and keeping it on the compass (DAY-TRIP.md §4, canvas 1–12).
 
+## 2026-12-22: The after-midnight prompt is a centred dialog, not a bottom sheet (Tessa)
+- With a sheet, the card's footnote stayed visible: showing the LIVE line there doubled the badge, and hiding it until the sheet closed swapped content on close. A centred dialog over an 85% backdrop covers the card, so the LIVE line can sit in the card from the start.
+
