@@ -302,15 +302,15 @@ struct CompassEntranceTests {
     @Test("Readout: opacity 0 while locked, 1 otherwise")
     func readoutFadesWhileLocked() async {
         let harness = Self.makeRunningHarness()
-        await settle(harness, at: Self.riseAzimuth + 90)
+        await settle(harness, at: Self.setAzimuth - 90)
         #expect(harness.viewModel.readoutOpacity == 1)
 
-        harness.heading.send(Self.reading(Self.riseAzimuth))
-        await waitUntil { harness.viewModel.lockedKind == .moonrise }
+        harness.heading.send(Self.reading(Self.setAzimuth))
+        await waitUntil { harness.viewModel.lockedKind == .moonset }
         #expect(harness.viewModel.readoutOpacity == 0)
         #expect(harness.viewModel.lockReadout != nil)
 
-        harness.heading.send(Self.reading(Self.riseAzimuth + 90))
+        harness.heading.send(Self.reading(Self.setAzimuth - 90))
         await waitUntil { harness.viewModel.lockedKind == nil }
         #expect(harness.viewModel.readoutOpacity == 1)
         harness.entrance.cancelAll()

@@ -129,6 +129,24 @@ nonisolated struct CompassLockTests {
         #expect(lock == .moonrise)
     }
 
+    // MARK: - Passed moonrise
+
+    @Test("A passed moonrise never locks, even dead on it")
+    func passedTargetNeverLocks() {
+        let passed = CompassTarget(kind: .moonrise, azimuth: 72, hasPassed: true)
+
+        #expect(CompassLock.next(locked: nil, heading: 72, isLowAccuracy: false, targets: [passed]) == nil)
+        #expect(CompassLock.next(locked: .moonrise, heading: 72, isLowAccuracy: false, targets: [passed]) == nil)
+    }
+
+    @Test("Nearer a passed moonrise than the moon: the moon locks")
+    func moonLocksOverPassedMoonrise() {
+        let passed = CompassTarget(kind: .moonrise, azimuth: 72, hasPassed: true)
+        let moon = CompassTarget(kind: .moon, azimuth: 77)
+
+        #expect(CompassLock.next(locked: nil, heading: 73, isLowAccuracy: false, targets: [passed, moon]) == .moon)
+    }
+
     // MARK: - Accuracy
 
     @Test("No lock in low accuracy, even dead on target")

@@ -24,4 +24,9 @@ nonisolated struct CompassTarget: Equatable, Sendable {
 
     /// Degrees clockwise from true north.
     let azimuth: Double
+
+    /// Today's moonrise once the moon is up from it: the moon has moved on,
+    /// so this no longer says where to look. It never locks, and the dial
+    /// dims it (COMPASS.md §1).
+    var hasPassed = false
 }

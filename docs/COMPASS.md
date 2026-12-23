@@ -25,6 +25,7 @@
 - **Lock at ±5°, release at ±8°** of a target bearing. The gap prevents flicker at the edge.
 - **Nearest target wins** when acquiring a lock; one label at a time.
 - **Hold until release:** once locked, the lock stays on that target until heading moves outside ±8° of it — even if another target becomes nearer. No switching mid-lock.
+- **A passed moonrise never locks (2026-12-23):** once the moon is up from today's moonrise, that bearing is where the moon was, so only the live Moon and Moonset lock. The Moonrise dot stays, dimmed to 30% like the travelled arc. A Moonrise lock held as the moon rises hands over to the Moon. With last night's moon still up and today's moonrise ahead, Moonrise locks as usual; so it does with the moon down and on other dates.
 - **Lock copy:** target name + that target's bearing, same style as live heading — e.g. **"Moonrise · 72° ENE"**, "Moonset · 288° WNW", "Moon · 140° SE".
 - **What lock does:** visual change + label, plus **one firm haptic tap when a lock is acquired** (4.5). No haptic on release or while holding. Follows the system haptics setting.
 - **Readout:** the compass shows only the live heading ("72° ENE") and the lock label. **No target rows under the dial** (4.7) — rise/set bearings are already in the moon table above. Dots on the dial are unlabelled until locked (design pass). **VoiceOver reads the targets from the dial** as one element ("Targets: moonrise, 72 degrees east-northeast; moon, 140 degrees southeast"), since the live moon's bearing appears nowhere else.

@@ -5,6 +5,17 @@
 
 ---
 
+### 2026-12-23 · Compass: a passed moonrise doesn't lock (Tessa)
+- **Finding:** in Irvine on Dec 22 the app said moonrise 57° ENE and the moon was well east of that. The bearing is
+  right (56.7° at 3:20 PM from Astronomy Engine; a second library agrees to ~0.2°), but the moon drifts east as it
+  climbs: 64° an hour later, 71° after two. The compass still locked onto Moonrise, with the haptic.
+- **Decision:** once the moon is up from today's moonrise, that target never locks and its dot dims to 30%
+  (`CompassTarget.hasPassed`). "Passed" is moon up **and** rise time ≤ now, not just "moon up": in the morning last
+  night's moon can be up with today's rise still ahead. Moonset is unchanged.
+- **Considered:** removing the dot (loses the arc's start); only dimming it (it would still lock).
+- **Open:** Tessa may have been following Up now, which this doesn't explain. A lock is allowed with a reported heading
+  error just under 20° (up to 25° once accurate), without saying so. Needs a device check.
+
 ### 2026-10-17 · 5.15: status bar scrim timing, colour and z-placement (STEP-5.15)
 - **Decision:** the scrim's opacity maps straight from scroll offset (0 → 1 over `rampDistance` 40 pt), with no
   animation, so a finger scroll can't lag or pop. A jump bigger than the whole ramp (a programmatic scroll, a content

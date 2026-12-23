@@ -1,3 +1,14 @@
+# Compass: a passed moonrise doesn't lock (2026-12-23)
+
+Done: once the moon is up from today's moonrise, Moonrise never locks and its dot dims to 30%. Docs updated.
+
+Blocked: not built or tested (Linux cloud session, no Xcode). 5 new tests and 3 edited ones haven't run.
+
+Next (Tessa): run the full suite in Xcode; check the dimmed dot on the phone; point the phone at the moon and compare
+the heading with Up now. If they differ by more than 5-10 degrees, look at the lock's accuracy threshold.
+
+---
+
 # Step 5.17: Hello Luna 1.0 (11) signed Release archive (2026-10-17)
 
 Done: `2c4d29e` "Set version 1.0 (11)" (not pushed). Only the app target's MARKETING_VERSION changed, 0.1 to 1.0, in

@@ -219,6 +219,9 @@ struct CompassDial: View, Animatable {
     /// The moon is down: the next pass, all dotted, and its rise and set
     /// dots, at 30%.
     private static let arcNextPassOpacity = 0.3
+    /// The moonrise dot once the moon is up from it: as the travelled arc it
+    /// sits at the start of.
+    private static let passedTargetOpacity = arcTravelledOpacity
     /// The arc is drawn as straight steps this many degrees long.
     private static let arcStepDegrees = 1.0
 
@@ -538,8 +541,8 @@ struct CompassDial: View, Animatable {
 
     /// Each target on the arc's track, with its label outside the arc
     /// (`CompassTargetLabels`: the locked one, and the loser of a collision,
-    /// go without). Rise and set dim with the arc while the moon is down; a
-    /// locked target never does.
+    /// go without). Rise and set dim with the arc while the moon is down, and
+    /// a passed moonrise while it's up; a locked target never does.
     private var targetMarks: some View {
         let labels = CompassTargetLabels.labels(for: targets, lockedKind: lockedKind)
         return ZStack {
@@ -555,7 +558,7 @@ struct CompassDial: View, Animatable {
                 // `bg` so the arc's end dot doesn't show through a dimmed mark.
                 targetMark(kind: target.kind, isLocked: isLocked)
                     .compositingGroup()
-                    .opacity(isMoonUp || isLocked ? 1 : Self.arcNextPassOpacity)
+                    .opacity(targetOpacity(of: target, isLocked: isLocked))
                     .background {
                         Circle()
                             .fill(Theme.Colors.bg)
@@ -582,6 +585,12 @@ struct CompassDial: View, Animatable {
         }
         .frame(width: frameSize.width, height: frameSize.height)
         .transaction(value: marksGeometry) { $0.animation = nil }
+    }
+
+    private func targetOpacity(of target: CompassTarget, isLocked: Bool) -> Double {
+        if isLocked { return 1 }
+        if target.hasPassed { return Self.passedTargetOpacity }
+        return isMoonUp ? 1 : Self.arcNextPassOpacity
     }
 
     /// Where a target is drawn: its azimuth, except the Moon while locked,
@@ -770,7 +779,7 @@ private let previewWidth: CGFloat = 362
         faceDiameter: CompassDial.faceDiameter(forWidth: previewWidth),
         heading: 72,
         targets: [
-            CompassTarget(kind: .moonrise, azimuth: 58),
+            CompassTarget(kind: .moonrise, azimuth: 58, hasPassed: true),
             CompassTarget(kind: .moonset, azimuth: 301),
             CompassTarget(kind: .moon, azimuth: 140),
         ],
@@ -804,7 +813,7 @@ private let previewWidth: CGFloat = 362
         faceDiameter: CompassDial.faceDiameter(forWidth: previewWidth),
         heading: 0,
         targets: [
-            CompassTarget(kind: .moonrise, azimuth: 60),
+            CompassTarget(kind: .moonrise, azimuth: 60, hasPassed: true),
             CompassTarget(kind: .moonset, azimuth: 300),
             CompassTarget(kind: .moon, azimuth: 20),
         ],

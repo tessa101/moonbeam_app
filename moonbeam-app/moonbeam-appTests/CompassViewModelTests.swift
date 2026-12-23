@@ -725,16 +725,66 @@ struct CompassViewModelTests {
     @Test("Switching straight to another target taps once")
     func hapticOnSwitch() async {
         let harness = Self.makeHarness(position: MoonPosition(azimuth: 82, isUp: true))
-        harness.viewModel.update(Self.context())
+        harness.viewModel.update(Self.context(moonDay: Self.moonDay(rise: nil, set: 72)))
         harness.viewModel.setOnScreen(true)
         harness.heading.send(Self.reading(72))
-        await waitUntil { harness.viewModel.lockedKind == .moonrise }
+        await waitUntil { harness.viewModel.lockedKind == .moonset }
 
-        // 9° from moonrise (released), 1° from the moon.
+        // 9° from moonset (released), 1° from the moon.
         harness.heading.send(Self.reading(81))
         await waitUntil { harness.viewModel.lockedKind == .moon }
 
         #expect(harness.viewModel.lockAcquisitionCount == 2)
+    }
+
+    // MARK: - Passed moonrise
+
+    @Test("Moon up from today's moonrise: pointing at the moonrise doesn't lock")
+    func passedMoonriseDoesNotLock() async {
+        let harness = Self.makeRunningHarness(position: Self.moonUp)
+        #expect(harness.viewModel.targets.filter(\.hasPassed).map(\.kind) == [.moonrise])
+
+        harness.heading.send(Self.reading(Self.riseAzimuth))
+        await waitUntil { harness.viewModel.heading == Self.riseAzimuth }
+
+        #expect(harness.viewModel.lockedKind == nil)
+        harness.sleeper.cancelAll()
+    }
+
+    /// The morning case: last night's moon is still up, today's rise is ahead.
+    @Test("Moon up from last night: today's moonrise still locks")
+    func upcomingMoonriseStillLocks() async {
+        let harness = Self.makeHarness(position: Self.moonUp)
+        let base = Self.moonDay()
+        let laterToday = MoonDay(
+            place: base.place,
+            rise: MoonEvent(date: Self.referenceDate.addingTimeInterval(3_600), azimuth: Self.riseAzimuth),
+            set: base.set, phase: base.phase, phaseAngle: base.phaseAngle, illumination: base.illumination
+        )
+        harness.viewModel.update(Self.context(moonDay: laterToday))
+        harness.viewModel.setOnScreen(true)
+
+        harness.heading.send(Self.reading(Self.riseAzimuth))
+        await waitUntil { harness.viewModel.lockedKind == .moonrise }
+
+        #expect(harness.viewModel.lockedKind == .moonrise)
+        #expect(!harness.viewModel.targets.contains(where: \.hasPassed))
+        harness.sleeper.cancelAll()
+    }
+
+    @Test("The moon rises while locked on moonrise: the tick hands the lock to the moon")
+    func moonriseLockHandsOverToMoon() async {
+        let harness = Self.makeRunningHarness(position: Self.moonDown)
+        harness.heading.send(Self.reading(Self.riseAzimuth))
+        await waitUntil { harness.viewModel.lockedKind == .moonrise }
+
+        harness.moon.position = MoonPosition(azimuth: Self.riseAzimuth, isUp: true)
+        await waitUntil { harness.sleeper.pendingCount == 1 }
+        harness.sleeper.fire()
+        await waitUntil { harness.viewModel.lockedKind == .moon }
+
+        #expect(harness.viewModel.lockedKind == .moon)
+        harness.sleeper.cancelAll()
     }
 
     @Test("Low accuracy and stopping the sensors don't tap")
@@ -1509,12 +1559,12 @@ struct CompassViewModelTests {
         #expect(!otherDay.viewModel.showsMoonPulse)
     }
 
-    @Test("Pulse: on after a rise lock; off after a Now lock, and stays off (LOADER.md §12.4.1)")
+    @Test("Pulse: on after a set lock; off after a Now lock, and stays off (LOADER.md §12.4.1)")
     func pulseStopsAfterMoonLock() async {
         let harness = Self.makeRunningHarness(position: Self.moonUp)
 
-        harness.heading.send(Self.reading(Self.riseAzimuth))
-        await waitUntil { harness.viewModel.lockedKind == .moonrise }
+        harness.heading.send(Self.reading(Self.setAzimuth))
+        await waitUntil { harness.viewModel.lockedKind == .moonset }
         #expect(harness.viewModel.showsMoonPulse)
         #expect(!harness.viewModel.hasLockedMoonThisLaunch)
 

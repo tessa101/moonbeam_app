@@ -722,17 +722,21 @@ final class CompassViewModel {
             guidancePhase = nil
             guidanceNextSet = nil
         }
+        let moonPosition = liveMoonPosition(at: moment)
+        let moon = moonPosition.map { CompassTarget(kind: .moon, azimuth: $0.azimuth) }
         var rebuilt: [CompassTarget] = []
         if visibility.showsCompass, let moonDay = context.moonDay {
             if let rise = moonDay.rise {
-                rebuilt.append(CompassTarget(kind: .moonrise, azimuth: rise.azimuth))
+                rebuilt.append(CompassTarget(
+                    kind: .moonrise,
+                    azimuth: rise.azimuth,
+                    hasPassed: hasMoonrisePassed(isMoonUp: moon != nil, at: moment)
+                ))
             }
             if let set = moonDay.set {
                 rebuilt.append(CompassTarget(kind: .moonset, azimuth: set.azimuth))
             }
         }
-        let moonPosition = liveMoonPosition(at: moment)
-        let moon = moonPosition.map { CompassTarget(kind: .moon, azimuth: $0.azimuth) }
         if let moon {
             rebuilt.append(moon)
         }
@@ -744,7 +748,16 @@ final class CompassViewModel {
         updateGhost(at: moment)
     }
 
-    /// A tick: only the moon moves, so only its target is recomputed. This
+    /// The moon is up from the selected day's moonrise. Not just "up": in the
+    /// morning the moon can still be up from last night, with today's
+    /// moonrise ahead and still worth pointing at.
+    private func hasMoonrisePassed(isMoonUp: Bool, at moment: Date) -> Bool {
+        guard isMoonUp, let rise = context.moonDay?.rise else { return false }
+        return rise.date <= moment
+    }
+
+    /// A tick: only the moon moves, so only its target is recomputed (and
+    /// whether the moonrise has passed, which changes as it rises). This
     /// is also where it appears or disappears as the moon rises or sets on
     /// screen, and the arc switches between the live pass and the next one.
     private func refreshMoonTarget() {
@@ -753,6 +766,9 @@ final class CompassViewModel {
         var refreshed = targets.filter { $0.kind != .moon }
         let moonPosition = liveMoonPosition(at: moment)
         let moon = moonPosition.map { CompassTarget(kind: .moon, azimuth: $0.azimuth) }
+        if let index = refreshed.firstIndex(where: { $0.kind == .moonrise }) {
+            refreshed[index].hasPassed = hasMoonrisePassed(isMoonUp: moon != nil, at: moment)
+        }
         if let moon {
             refreshed.append(moon)
         }

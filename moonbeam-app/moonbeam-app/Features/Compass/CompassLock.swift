@@ -14,6 +14,8 @@ import Foundation
 ///   edge.
 /// - **No lock** in low accuracy (`CompassAccuracy`, with its own
 ///   hysteresis): a ±5° lock means little when the heading could be 25° out.
+/// - **Never a passed target** (`CompassTarget.hasPassed`): once the moon is
+///   up, its moonrise is where it was. One locked as it passes is released.
 ///
 /// `nonisolated` so it's testable without the main actor.
 nonisolated enum CompassLock {
@@ -43,14 +45,15 @@ nonisolated enum CompassLock {
         targets: [CompassTarget]
     ) -> CompassTarget.Kind? {
         guard !isLowAccuracy, let heading else { return nil }
+        let lockable = targets.filter { !$0.hasPassed }
 
         if let locked,
-           let current = targets.first(where: { $0.kind == locked }),
+           let current = lockable.first(where: { $0.kind == locked }),
            angularDistance(heading, current.azimuth) <= releaseToleranceDegrees {
             return locked
         }
 
-        let inReach = targets
+        let inReach = lockable
             .map { (target: $0, distance: angularDistance(heading, $0.azimuth)) }
             .filter { $0.distance <= acquireToleranceDegrees }
 
