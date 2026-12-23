@@ -1957,6 +1957,6 @@ From a recording of Got it → noCity (0.23 s of pure black, then an empty beat,
 
 ## 2026-12-22: Last night's moon after midnight: sheet once a day, then a LIVE row (Tessa)
 - After midnight, while the previous day's moon is still up, a bottom sheet says so once that day, with See last night's card and Not now.
-- Closing it leaves a LIVE row above today's card: "Last night's moon still up. Sets at 6:42 AM." Tapping it goes to last night's card. Both go once that moon sets.
+- Closing it leaves a LIVE line in today's card, replacing the bullet footnote: "Last night's moon still up. Sets at 6:42 AM." Tapping it goes to last night's card. Once that moon sets, today's footnote returns.
 - Considered: tucking into a top-right LIVE button (too easy to miss), a side tab, a Now/Today toggle, stacked cards, and keeping it on the compass (DAY-TRIP.md §4, canvas 1–12).
 

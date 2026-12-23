@@ -83,9 +83,10 @@ Tessa thinks option 5, the bottom sheet, might work. Prototype 12 on the canvas:
 - A sheet over today's card: LIVE badge, "Last night's moon is still up", where it is and when it sets, then
   **See last night's card** (slides to Dec 22's card, live: dimmed "↑ Rose", "Up now", "↓ Sets Wed 6:42 AM") and
   **Not now**.
-- Closing it (Not now, or tapping outside) leaves a LIVE row above today's card: "● LIVE  Last night's moon still up.
-  Sets at 6:42 AM. ›" (Tessa, 2026-12-22). Tapping the row goes to last night's card. Row and card go once that
-  moon sets.
+- Closing it (Not now, or tapping outside) leaves a LIVE line in today's card, in place of the bullet footnote:
+  "● LIVE  Last night's moon still up. Sets at 6:42 AM. ›" (Tessa, 2026-12-22). Tapping it goes to last night's
+  card. Once that moon sets, the line goes and today's footnote returns ("Rises later today in the ENE."). Canvas:
+  12 (interactive), 12b (closed, same day), 12c (after it sets).
 - The sheet shows once per day, only on that day, and only when it's after midnight while the previous day's moon
   is still up (Tessa, 2026-12-22). After it's closed, the row alone carries it for the rest of that moon's time up.
   Since "still up after midnight" also covers the morning case (Nov 25, 7:54 AM), it's one pattern, not two.
