@@ -8,8 +8,9 @@ import Testing
 @testable import moonbeam_app
 
 /// A day owns the trip that rises on it (Tessa, 2026-12-12): the set column
-/// shows the set after the day's rise, labelled "Sets tomorrow" when that's
-/// the next morning, and never this morning's set from the trip before. The
+/// shows the set after the day's rise, never this morning's set from the trip
+/// before. A next-morning set reads "Sets tomorrow" only while viewing today;
+/// any other day names the weekday, "Sets Wed" (Tessa, 2026-12-22). The
 /// header names a principal phase that falls on the day, so it agrees with
 /// the footnote.
 ///
@@ -32,27 +33,38 @@ struct MoonTableTripTests {
         return calendar.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute)) ?? .distantPast
     }
 
-    private static func table(on day: Int, service: TripMoonService = TripMoonService()) -> MoonTableViewModel {
+    private static func table(on day: Int, isToday: Bool = false, service: TripMoonService = TripMoonService()) -> MoonTableViewModel {
         MoonTableViewModel(
             moonService: service,
             place: irvine,
             day: date(day, 0),
             deviceTimeZone: zone,
+            isToday: isToday,
             formatter: formatter
         )
     }
 
     // MARK: - Set column
 
-    @Test("An evening rise's set is next morning's, labelled Sets tomorrow")
-    func setsTomorrow() {
-        let table = Self.table(on: 24)
+    @Test("Viewing today, an evening rise's next-morning set reads Sets tomorrow")
+    func setsTomorrowOnToday() {
+        let table = Self.table(on: 24, isToday: true)
         let set = Self.date(25, 6, 46)
 
         #expect(table.shownSet == MoonEvent(date: set, azimuth: 301))
         #expect(table.set.title == "↓ Sets tomorrow")
         #expect(table.set.detail == .time(Self.formatter.timeText(set, in: Self.zone), timeZone: nil, direction: "301° WNW"))
         #expect(table.set.accessibilityLabel.hasPrefix("Moonset tomorrow at 6:46\u{202F}AM"))
+    }
+
+    /// Nov 25, 2026 is a Wednesday. Dec 23's card said "tomorrow" about
+    /// Dec 24, which only makes sense while it's today.
+    @Test("Any other day names the weekday of the next-morning set")
+    func setsWeekdayOnOtherDays() {
+        let table = Self.table(on: 24, isToday: false)
+
+        #expect(table.set.title == "↓ Sets Wed")
+        #expect(table.set.accessibilityLabel.hasPrefix("Moonset Wednesday at 6:46\u{202F}AM"))
     }
 
     @Test("This morning's set, from the trip before, is never shown")

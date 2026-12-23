@@ -101,12 +101,23 @@ nonisolated struct MoonTableFormatter {
 
     /// The set column when the day's trip sets after the selected day: a day
     /// owns the trip that rises on it, so its set can fall the next morning
-    /// (Tessa, 2026-12-12: "6:46 AM" read like this morning's).
+    /// (Tessa, 2026-12-12). "Tomorrow" only while viewing today; any other
+    /// day names the weekday, so Dec 23's card doesn't say "tomorrow" about
+    /// Dec 24 (Tessa, 2026-12-22).
     static let setsTomorrowTitle = "↓ Sets tomorrow"
 
-    /// Spoken after the event name for a set on the next day: "Moonset
-    /// tomorrow at 6:46 AM, …".
+    /// Spoken after the event name for a set on the next day, viewing
+    /// today: "Moonset tomorrow at 6:46 AM, …".
     static let tomorrowContext = "tomorrow"
+
+    /// The set column's title and spoken day for a set after the selected
+    /// day: "↓ Sets tomorrow" / "tomorrow" when `saysTomorrow`, else
+    /// "↓ Sets Thu" / "Thursday" in the place's zone.
+    func laterDaySet(_ date: Date, in timeZone: TimeZone, saysTomorrow: Bool) -> (title: String, spoken: String) {
+        if saysTomorrow { return (Self.setsTomorrowTitle, Self.tomorrowContext) }
+        let style = Date.FormatStyle(locale: locale, timeZone: timeZone)
+        return ("↓ Sets \(date.formatted(style.weekday(.abbreviated)))", date.formatted(style.weekday(.wide)))
+    }
 
 
     // MARK: - No rise or set (COMPASS-1.1.md §9.10)

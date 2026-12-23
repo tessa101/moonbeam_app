@@ -1,3 +1,13 @@
+# Set labels: tomorrow only on today (2026-12-22)
+
+Tessa's build of 4d3d62f: the trip's set is right, but Dec 23/24 cards both said "Sets tomorrow" and today's live
+card said only "Sets". Fixed (not built here): `MoonTableViewModel(isToday:)` from `LocationViewModel.isOnToday`;
+`MoonTableFormatter.laterDaySet` gives "↓ Sets tomorrow" (today) or "↓ Sets Thu" (other days); `UpNow.Pass.setContext`
+makes the live column "↓ Sets tomorrow". Tests: `MoonTableTripTests` (today / weekday), `UpNowFormatterTests`
+(evening pass setting after midnight). Docs: PRODUCT FR6, DAY-TRIP, DECISIONS, STATUS.
+
+---
+
 # Day-card edge cases 1–2 of 3 (2026-12-12)
 
 From Tessa's other chat (Irvine testing). Not built here (no Xcode).

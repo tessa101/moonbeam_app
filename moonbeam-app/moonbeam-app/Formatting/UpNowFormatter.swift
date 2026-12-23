@@ -59,10 +59,13 @@ nonisolated struct UpNowFormatter {
                 riseTime: times.timeText(pass.rise.date, in: timeZone),
                 setTime: times.timeText(pass.set.date, in: timeZone),
                 riseContext: Self.isPreviousDay(pass.rise.date, relativeTo: now, in: timeZone) ? "last night" : nil,
+                setContext: Self.isNextDay(pass.set.date, relativeTo: now, in: timeZone) ? MoonTableFormatter.tomorrowContext : nil,
                 riseDirection: compass.bearing(for: pass.rise.azimuth),
                 setDirection: compass.bearing(for: pass.set.azimuth),
                 riseAccessibilityLabel: Self.riseAccessibilityLabel(pass.rise.date, relativeTo: now, times: times, in: timeZone),
-                setAccessibilityLabel: "Moonset, \(times.time(pass.set.date, in: timeZone))."
+                setAccessibilityLabel: Self.isNextDay(pass.set.date, relativeTo: now, in: timeZone)
+                    ? "Moonset, tomorrow, \(times.time(pass.set.date, in: timeZone))."
+                    : "Moonset, \(times.time(pass.set.date, in: timeZone))."
             )
         }
         return UpNow(
@@ -153,6 +156,13 @@ nonisolated struct UpNowFormatter {
         calendar.timeZone = timeZone
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return false }
         return calendar.isDate(date, inSameDayAs: yesterday)
+    }
+
+    private static func isNextDay(_ date: Date, relativeTo now: Date, in timeZone: TimeZone) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) else { return false }
+        return calendar.isDate(date, inSameDayAs: tomorrow)
     }
 
     private static func riseAccessibilityLabel(

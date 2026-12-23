@@ -1,5 +1,7 @@
 # Status & Handoff
 
+_Set labels, 2026-12-22 (not built): Tessa built 4d3d62f on the phone; the trip's set now shows correctly (Dec 23 → 7:45 AM, Dec 24 → 8:37 AM), but every later-day card said "Sets tomorrow". Now "↓ Sets tomorrow" only on today (also the live "↓ Sets" while the moon is up), "↓ Sets Thu" on other days. Tests updated in `MoonTableTripTests`, `UpNowFormatterTests`. **Not compiled here.**_
+
 _Day-card edge cases, 2026-12-12 (not built): from Tessa's Irvine testing (sent from her other chat). Built: "tonight" only for a rise before 5 AM, else "Rises tomorrow"; footnote no longer repeats the next rise, no "No moonrise today"; the set column shows the set after the day's rise ("↓ Sets tomorrow"), the compass's moonset target follows it; the header names a principal phase on the day. New `MoonTableTripTests`; Up now, voice, edge-case and count tests updated. **Not compiled or run.** Planned, needs decisions: today showing last night's trip (DAY-TRIP.md §4)._
 
 _1.1 (12) tests, 2026-11-26: Tessa's full ⌘U run shows only the known failures (26 `SentenceTokenTests` accessibility-tree lookups; `PlaceChangeLayoutTests` blank-ink timing). No map or card test failed. Next: archive and upload._

@@ -79,11 +79,14 @@ final class MoonTableViewModel {
     /// - Parameters:
     ///   - deviceTimeZone: the phone's zone, which decides whether times
     ///     carry the place's zone abbreviation (§11 Q3).
+    ///   - isToday: the day is the place's today, so a set after midnight
+    ///     reads "Sets tomorrow"; on other days it names the weekday.
     init(
         moonService: any MoonService,
         place: Place,
         day: Date,
         deviceTimeZone: TimeZone,
+        isToday: Bool = false,
         formatter: MoonTableFormatter = MoonTableFormatter()
     ) {
         let moonDay = moonService.moonDay(for: place, on: day)
@@ -119,10 +122,20 @@ final class MoonTableViewModel {
             formatter: formatter
         )
         if let tripSet {
-            let isLaterDay = !Self.calendar(in: place.timeZone).isDate(tripSet.date, inSameDayAs: day)
+            let calendar = Self.calendar(in: place.timeZone)
+            let laterDay: (title: String, spoken: String)? = if calendar.isDate(tripSet.date, inSameDayAs: day) {
+                nil
+            } else {
+                formatter.laterDaySet(
+                    tripSet.date,
+                    in: place.timeZone,
+                    saysTomorrow: isToday && Self.day(after: day, by: 1, in: place.timeZone)
+                        .map { calendar.isDate(tripSet.date, inSameDayAs: $0) } == true
+                )
+            }
             set = Self.setColumn(
                 tripSet,
-                isLaterDay: isLaterDay,
+                laterDay: laterDay,
                 place: place,
                 deviceTimeZone: deviceTimeZone,
                 formatter: formatter
@@ -179,18 +192,21 @@ final class MoonTableViewModel {
         return later().flatMap { $0.date > rise.date ? $0 : nil }
     }
 
-    /// The set column for the trip's set: "↓ Sets tomorrow" when it falls
-    /// after the selected day.
+    /// The set column for the trip's set: "↓ Sets tomorrow" (today) or
+    /// "↓ Sets Thu" (other days) when it falls after the selected day.
+    ///
+    /// - Parameter laterDay: the title and spoken day for a set on a later
+    ///   day; `nil` for one the same day.
     private static func setColumn(
         _ moonEvent: MoonEvent,
-        isLaterDay: Bool,
+        laterDay: (title: String, spoken: String)?,
         place: Place,
         deviceTimeZone: TimeZone,
         formatter: MoonTableFormatter
     ) -> Column {
         let abbreviation = formatter.timeZoneAbbreviation(for: place, at: moonEvent.date, deviceTimeZone: deviceTimeZone)
         return Column(
-            title: isLaterDay ? MoonTableFormatter.setsTomorrowTitle : formatter.eventTitle(.set),
+            title: laterDay?.title ?? formatter.eventTitle(.set),
             detail: .time(
                 formatter.timeText(moonEvent.date, in: place.timeZone),
                 timeZone: abbreviation,
@@ -201,7 +217,7 @@ final class MoonTableViewModel {
                 moonEvent,
                 place: place,
                 timeZoneAbbreviation: abbreviation,
-                dayContext: isLaterDay ? MoonTableFormatter.tomorrowContext : nil
+                dayContext: laterDay?.spoken
             )
         )
     }

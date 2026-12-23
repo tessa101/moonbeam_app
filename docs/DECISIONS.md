@@ -1950,3 +1950,8 @@ From a recording of Got it → noCity (0.23 s of pure black, then an empty beat,
 - Other days: short and day-neutral, "Rises at noon. Sets after midnight."
 - Still open: day tag style (A beside the time / B in the title) and the Nov 24 phase wording.
 
+## 2026-12-22: "Sets tomorrow" only on today; other days name the weekday (Tessa, on the phone)
+- From Tessa's Dec 22–24 screenshots: Dec 23's and Dec 24's cards both said "↓ Sets tomorrow", which reads as relative to now, and today's live card (moon up, set 6:42 AM next morning) said only "↓ Sets".
+- Now: viewing today, a set after midnight reads "↓ Sets tomorrow", including the live column; any other day reads "↓ Sets Thu" (spoken in full, "Thursday"). `MoonTableViewModel` takes `isToday`; `UpNow.Pass.setContext` carries "tomorrow".
+- This settles the day-tag question for the set column (the day goes in the title, option B); a rise the night before is still open.
+

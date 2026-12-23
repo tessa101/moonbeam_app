@@ -24,8 +24,10 @@ Dec 11, 7:10 PM (set 7:02 PM) read "Set for today · Back late tonight, 9:41 AM"
 Nov 24: rise 4:42 PM, set 6:46 AM; the 6:46 AM was this morning's set, from the trip before.
 
 - `MoonTableViewModel.shownSet` is the first set after the day's rise (today's, tomorrow's, or the day after's). The
-  set column shows it, titled "↓ Sets tomorrow" when it's after the selected day, spoken "Moonset tomorrow at …". On
-  every day's card, not only today's. The next day is looked up only when the day's set doesn't follow its rise.
+  set column shows it. When it's after the selected day: "↓ Sets tomorrow" (spoken "Moonset tomorrow at …") only
+  while viewing today; on any other day the weekday, "↓ Sets Thu" (spoken "Moonset Thursday at …"). Tessa,
+  2026-12-22, after Dec 23's card said "tomorrow" about Dec 24. While the moon is up today, the live "↓ Sets" also
+  reads "↓ Sets tomorrow" for a set after midnight. The next day is looked up only when the day's set doesn't follow its rise.
 - The compass's moonset target and the location-off ring use the same set (`CompassContext.tripSet`), so the lock
   and the card agree. The map already used `shownSet`.
 - Header: a principal phase that falls on the day names it ("Full Moon · 99% lit"), so it matches the footnote's

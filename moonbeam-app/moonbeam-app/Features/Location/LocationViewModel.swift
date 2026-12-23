@@ -1443,7 +1443,8 @@ final class LocationViewModel {
             moonService: moonService,
             place: place,
             day: selectedStartOfDay(for: place),
-            deviceTimeZone: deviceTimeZone
+            deviceTimeZone: deviceTimeZone,
+            isToday: isOnToday
         )
     }
 

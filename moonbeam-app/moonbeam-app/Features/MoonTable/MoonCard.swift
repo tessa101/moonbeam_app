@@ -548,7 +548,8 @@ struct MoonCard: View {
     private var displayedSet: MoonTableViewModel.Column {
         guard case let .up(_, _, pass?) = viewModel.compass.upNow?.state else { return table.set }
         return MoonTableViewModel.Column(
-            title: "↓ Sets",
+            // "↓ Sets tomorrow" for a set after midnight (Tessa, 2026-12-22).
+            title: pass.setContext.map { "↓ Sets \($0)" } ?? "↓ Sets",
             detail: .time(pass.setTime, timeZone: nil, direction: pass.setDirection),
             accessibilityLabel: pass.setAccessibilityLabel
         )

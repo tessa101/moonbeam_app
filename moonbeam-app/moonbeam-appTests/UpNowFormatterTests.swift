@@ -63,7 +63,27 @@ nonisolated struct UpNowFormatterTests {
         #expect(pass.setTime.string == "1:28\(Self.nbsp)PM")
         #expect(pass.riseContext == "last night")
         #expect(pass.riseAccessibilityLabel == "Moonrise, last night, 10:06\(Self.nbsp)PM.")
+        #expect(pass.setContext == nil)
         #expect(abs(pass.progress - Self.designProgress) < Self.progressTolerance)
+    }
+
+    /// Dec 22 in Irvine, 7:18 PM: up since 3:20 PM, setting 6:42 AM the next
+    /// morning. The card titles it "↓ Sets tomorrow" (Tessa, 2026-12-22).
+    @Test("Up in the evening: a set after midnight is tomorrow's")
+    func upSetsTomorrow() throws {
+        let evening = MoonPass(
+            rise: MoonEvent(date: try Self.date(10, 2, 15, 20), azimuth: 57),
+            set: MoonEvent(date: try Self.date(10, 3, 6, 42), azimuth: 304),
+            path: [57, 304]
+        )
+        let upNow = formatter.up(azimuth: 85, altitude: 44, pass: evening, at: try Self.date(10, 2, 19, 18), in: Self.losAngelesZone)
+        guard case let .up(_, _, pass?) = upNow.state else {
+            Issue.record("Expected the moon up with its pass")
+            return
+        }
+        #expect(pass.setContext == "tomorrow")
+        #expect(pass.setAccessibilityLabel == "Moonset, tomorrow, 6:42\(Self.nbsp)AM.")
+        #expect(pass.riseContext == nil)
     }
 
     @Test("Up: VoiceOver says the direction, bearing and altitude")
