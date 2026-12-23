@@ -197,6 +197,10 @@ final class LocationViewModel {
     /// Settable so the view's sheet binding can dismiss it (Done, drag).
     var isMapPresented = false
 
+    /// The "Last night's moon is still up" dialog (DAY-TRIP.md §4b): once a
+    /// day, after midnight, while the previous day's moon is still up.
+    private(set) var isLastNightDialogPresented = false
+
     /// The open (or most recently open) map sheet's model (MAP.md §3).
     /// Rebuilt on every `presentMap(_:)`, so the pin starts on the place.
     private(set) var mapSheet: MoonMapViewModel?
@@ -1122,6 +1126,39 @@ final class LocationViewModel {
         presentSearch()
     }
 
+    // MARK: - Last night's moon (DAY-TRIP.md §4b)
+
+    /// Call when the compass starts reporting last night's moon (it rose the
+    /// day before and is still up after midnight). Shows the dialog once
+    /// that day, on today's card; after that the card's LIVE line carries it.
+    func lastNightMoonDidAppear() {
+        guard isOnToday, compass.lastNightMoon != nil, let place,
+              let day = Self.dayKey(for: now(), in: place.timeZone),
+              onboardingStore.lastNightPromptDay != day else { return }
+        onboardingStore.lastNightPromptDay = day
+        isLastNightDialogPresented = true
+    }
+
+    /// The dialog's "See last night's card": yesterday's card, live.
+    func seeLastNightCard() {
+        isLastNightDialogPresented = false
+        previousDay()
+    }
+
+    /// The dialog's "Not now", or a tap outside it.
+    func dismissLastNightDialog() {
+        isLastNightDialogPresented = false
+    }
+
+    /// "2026-12-23", the place's calendar day: the once-a-day key.
+    static func dayKey(for date: Date, in timeZone: TimeZone) -> String? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
+        return String(format: "%04d-%02d-%02d", year, month, day)
+    }
+
     // MARK: - Map sheet (MAP.md §3)
 
     /// Opens the map from a tapped Moonrise or Moonset cell, with that
@@ -1459,7 +1496,8 @@ final class LocationViewModel {
                 isPreciseLocationOff: locationService.isPreciseLocationOff,
                 moonDay: moonTable?.moonDay,
                 tripSet: moonTable?.shownSet,
-                isToday: isOnToday
+                isToday: isOnToday,
+                isYesterday: place.map { selectedDayOffset(for: $0) == -1 } ?? false
             )
         )
     }

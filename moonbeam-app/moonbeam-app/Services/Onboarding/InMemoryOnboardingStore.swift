@@ -14,17 +14,20 @@ final class InMemoryOnboardingStore: OnboardingStore {
     var hasSeenFirstFindPass: Bool
     var locationPromptDismissed: Bool
     var endedOnNoCity: Bool
+    var lastNightPromptDay: String?
 
     init(
         isOnboardingCompleted: Bool = false,
         hasSeenFirstFindPass: Bool = false,
         locationPromptDismissed: Bool = false,
-        endedOnNoCity: Bool = false
+        endedOnNoCity: Bool = false,
+        lastNightPromptDay: String? = nil
     ) {
         self.isOnboardingCompleted = isOnboardingCompleted
         self.hasSeenFirstFindPass = hasSeenFirstFindPass
         self.locationPromptDismissed = locationPromptDismissed
         self.endedOnNoCity = endedOnNoCity
+        self.lastNightPromptDay = lastNightPromptDay
     }
 }
 #endif

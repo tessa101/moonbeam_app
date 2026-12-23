@@ -105,3 +105,15 @@ Tessa thinks option 5, the bottom sheet, might work. Prototype 12 on the canvas:
   `RiseSetLayoutTests`, `AccessibilityFlowLayoutTests`).
 - On the phone in Irvine: Nov 24 (Full Moon header, "Sets tomorrow 7:59 AM"), Dec 11 evening ("Rises tomorrow,
   9:41 AM", no repeated footnote).
+
+## 4c. Built (2026-12-23)
+- Today's card always shows today's own trip. After midnight, last night's moon no longer takes over its Rise/Set
+  columns; the LIVE line in place of the footnote is the only sign of it, and it goes when that moon sets.
+- The dialog shows once per place-calendar day (`OnboardingStore.lastNightPromptDay`), centred, 85% backdrop.
+  "See last night's card" steps back a day; "Not now" or a tap outside closes it.
+- Yesterday's card runs live while its own moon is up: "↑ Rose yesterday", Up now in the middle, its own
+  "↓ Sets Wed", and the footnote "Last night's moon still up. Sets at 6:42 AM."
+- Dimming (Tessa, 2026-12-23): only a rise that already happened while the moon is up, on today's card or
+  yesterday's live card. Past days are not dimmed: you went there on purpose.
+- The compass keeps its "Now" moon dot for last night's moon for now; Tessa may remove it after trying it.
+

@@ -31,6 +31,8 @@ struct LocationScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let bottomBarAnimation = Animation.easeInOut(duration: 0.3)
+    /// The last-night dialog fades in and out (DAY-TRIP.md §4b).
+    private static let lastNightDialogFade = 0.25
     /// The Back swipe: it starts this close to the leading edge and travels
     /// at least this far, like the system's edge swipe.
     private static let backSwipeEdgeWidth: CGFloat = 24
@@ -216,6 +218,22 @@ struct LocationScreen: View {
         }
         .sheet(isPresented: $viewModel.isCalendarPresented) {
             CalendarSheet(viewModel: viewModel, maximumHeight: viewportHeight ?? 0)
+        }
+        .overlay {
+            // Once a day, after midnight, while last night's moon is still
+            // up (DAY-TRIP.md §4b).
+            if viewModel.isLastNightDialogPresented, let lastNight = viewModel.compass.lastNightMoon {
+                LastNightMoonDialog(
+                    lastNight: lastNight,
+                    onSeeCard: viewModel.seeLastNightCard,
+                    onNotNow: viewModel.dismissLastNightDialog
+                )
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: Self.lastNightDialogFade), value: viewModel.isLastNightDialogPresented)
+        .onChange(of: viewModel.compass.lastNightMoon) { _, lastNight in
+            if lastNight != nil { viewModel.lastNightMoonDidAppear() }
         }
         .sheet(isPresented: $viewModel.isMapPresented, onDismiss: viewModel.mapDidDismiss) {
             if let mapSheet = viewModel.mapSheet {

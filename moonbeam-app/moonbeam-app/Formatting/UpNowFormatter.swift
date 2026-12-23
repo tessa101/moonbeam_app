@@ -129,6 +129,22 @@ nonisolated struct UpNowFormatter {
         )
     }
 
+    // MARK: - Last night's moon (DAY-TRIP.md §4b)
+
+    /// The card's LIVE line and the dialog's text for the previous day's
+    /// moon, still up after midnight, from its set.
+    func lastNight(set: MoonEvent, in timeZone: TimeZone) -> LastNightMoon {
+        let time = times.time(set.date, in: timeZone)
+        let direction = compass.abbreviation(for: set.azimuth)
+        let spokenDirection = compass.spokenName(for: set.azimuth)
+        return LastNightMoon(
+            setDate: set.date,
+            lineText: "Last night's moon still up. Sets at \(time).",
+            dialogBody: "It sets at \(time) today, in the \(direction).",
+            accessibilityLabel: "Live. Last night's moon is still up. It sets at \(time), in the \(spokenDirection). Shows last night's card."
+        )
+    }
+
     // MARK: - Helpers
 
     /// Whole minutes to `date`, rounded up, so a countdown never says

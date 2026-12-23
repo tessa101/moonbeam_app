@@ -40,6 +40,10 @@ nonisolated struct CompassContext {
     /// exists then (COMPASS.md §1).
     var isToday: Bool
 
+    /// The selected day is the place's yesterday: its card runs live while
+    /// its own moon is still up after midnight (DAY-TRIP.md §4b).
+    var isYesterday = false
+
     /// Before `LocationViewModel` has pushed anything: nothing to show.
     static let empty = CompassContext(
         place: nil,
