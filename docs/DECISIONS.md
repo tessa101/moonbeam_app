@@ -5,6 +5,14 @@
 
 ---
 
+### 2026-12-25 · Compass: the lock shows its possible error (Tessa)
+- **Decision:** the lock text ends with iOS's reported heading accuracy, "Moon · 71° ENE, ±18°". Rounded up, so it never
+  claims better than reported. Lock thresholds are unchanged.
+- **Why:** a lock is allowed with just under 20° of error (up to 25° once accurate) and looked exact.
+- **Considered:** a tighter lock threshold (brings back the 15° flicker from the 2026-09-29 device test); showing it
+  only above a cutoff (hides the number just when comparing readings).
+- **Open:** a locked Moon still snaps to 12 o'clock when up to 8° off.
+
 ### 2026-12-23 · Compass: a passed moonrise doesn't lock (Tessa)
 - **Finding:** in Irvine on Dec 22 the app said moonrise 57° ENE and the moon was well east of that. The bearing is
   right (56.7° at 3:20 PM from Astronomy Engine; a second library agrees to ~0.2°), but the moon drifts east as it

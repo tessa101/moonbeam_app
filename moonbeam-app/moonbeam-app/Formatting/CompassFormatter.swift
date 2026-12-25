@@ -74,6 +74,22 @@ nonisolated struct CompassFormatter {
         "\(Self.wholeDegrees(azimuth).formatted()) degrees"
     }
 
+    /// The heading's possible error, for example `"±18°"`. Rounded up, and
+    /// at least 1°, so it never claims more accuracy than was reported.
+    func margin(for accuracy: Double) -> String {
+        "±\(Self.wholeMargin(accuracy).formatted())°"
+    }
+
+    /// The spoken form of `margin(for:)`: "give or take 18 degrees".
+    func spokenMargin(for accuracy: Double) -> String {
+        let degrees = Self.wholeMargin(accuracy)
+        return "give or take \(degrees.formatted()) \(degrees == 1 ? "degree" : "degrees")"
+    }
+
+    private static func wholeMargin(_ accuracy: Double) -> Int {
+        max(1, Int(accuracy.rounded(.up)))
+    }
+
     /// Rounded to a whole degree in `0..<360`, so 359.6° reads "0°", not
     /// "360°".
     private static func wholeDegrees(_ azimuth: Double) -> Int {

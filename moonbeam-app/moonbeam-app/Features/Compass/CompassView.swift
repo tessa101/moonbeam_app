@@ -66,6 +66,10 @@ struct CompassView: View {
     private static let pillPaddingVertical: CGFloat = 10
     private static let pillPaddingHorizontal: CGFloat = 18
     private static let accessibilityPillCornerRadius: CGFloat = 24
+    /// Below the AX sizes the pill's slot is one line high, so a long lock
+    /// text ("Moonrise · 288° WNW, ±18°" on an SE at xxxLarge) shrinks this
+    /// far rather than wrapping over the dial.
+    private static let pillMinimumScale: CGFloat = 0.75
     private static let pillGlowOpacity = 0.45
     private static let pillGlowRadius: CGFloat = 18
 
@@ -320,6 +324,8 @@ struct CompassView: View {
             if let lockText = viewModel.lockText, let lockReadout = viewModel.lockReadout {
                 Self.text(for: lockReadout)
                     .foregroundStyle(Theme.Colors.onAccent)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : Self.pillMinimumScale)
                     .padding(.vertical, Self.pillPaddingVertical)
                     .padding(.horizontal, Self.pillPaddingHorizontal)
                     .multilineTextAlignment(.center)
@@ -343,14 +349,14 @@ struct CompassView: View {
         }
     }
 
-    /// "Moonrise · 58°" at the card's time size, then "ENE" in capitals at
-    /// 0.7x on the same baseline (COMPASS-1.1.md §9.12). Empty with no
-    /// heading. The pinned bar uses it too, so the two read alike.
+    /// "Moonrise · 58°" at the card's time size, then "ENE" in capitals (and
+    /// a lock's "±18°") at 0.7x on the same baseline (COMPASS-1.1.md §9.12).
+    /// Empty with no heading. The pinned bar uses it too, so the two read alike.
     static func text(for readout: CompassReadout?) -> Text {
         guard let readout else { return Text(verbatim: "") }
         let lead = Text(verbatim: readout.lead + CompassReadout.separator).font(Theme.Fonts.readout)
-        let direction = Text(verbatim: readout.direction).font(Theme.Fonts.readoutDirection)
-        return Text("\(lead)\(direction)")
+        let trailing = Text(verbatim: readout.trailing).font(Theme.Fonts.readoutDirection)
+        return Text("\(lead)\(trailing)")
     }
 
     // MARK: - Location off (§2)

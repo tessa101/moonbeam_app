@@ -411,9 +411,11 @@ final class CompassViewModel {
         heading.map(formatter.bearing(for:))
     }
 
-    /// "Moonrise · 72° ENE": the target's own bearing, not the heading's.
+    /// "Moonrise · 72° ENE, ±18°": the target's own bearing, not the
+    /// heading's, then the heading's possible error, since a lock is allowed
+    /// with up to 25° of it (`CompassAccuracy`).
     var lockText: String? {
-        lockedTarget.map(targetText(for:))
+        lockReadout?.string
     }
 
     /// `headingText` split for the readout (COMPASS-1.1.md §9.10): "72°"
@@ -425,11 +427,15 @@ final class CompassViewModel {
         }
     }
 
-    /// `lockText` split for the pill: "Moonrise · 72°" then "ENE".
+    /// `lockText` split for the pill: "Moonrise · 72°" then "ENE, ±18°".
     var lockReadout: CompassReadout? {
         lockedTarget.map { target in
             let parts = formatter.bearingParts(for: target.azimuth)
-            return CompassReadout(lead: "\(Self.name(of: target.kind)) · \(parts.degrees)", direction: parts.direction)
+            return CompassReadout(
+                lead: "\(Self.name(of: target.kind)) · \(parts.degrees)",
+                direction: parts.direction,
+                margin: reading?.accuracy.map(formatter.margin(for:))
+            )
         }
     }
 
@@ -492,7 +498,7 @@ final class CompassViewModel {
         return nil
     }
 
-    /// "Moonset · 288° WNW": the lock label's format.
+    /// "Moonset · 288° WNW": the lock label's format, without its margin.
     func targetText(for target: CompassTarget) -> String {
         "\(Self.name(of: target.kind)) · \(formatter.bearing(for: target.azimuth))"
     }
@@ -521,11 +527,13 @@ final class CompassViewModel {
         "\(Self.moonNowName), \(formatter.spokenName(for: azimuth)), \(formatter.spokenDegrees(for: azimuth))"
     }
 
-    /// "Pointing at moonrise, 72 degrees east-northeast".
+    /// "Pointing at moonrise, 72 degrees east-northeast, give or take 18
+    /// degrees".
     var lockAccessibilityLabel: String? {
         guard let lockedTarget else { return nil }
         let name = Self.name(of: lockedTarget.kind).lowercased()
-        return "Pointing at \(name), \(formatter.spokenBearing(for: lockedTarget.azimuth))"
+        let margin = reading?.accuracy.map { ", \(formatter.spokenMargin(for: $0))" } ?? ""
+        return "Pointing at \(name), \(formatter.spokenBearing(for: lockedTarget.azimuth))\(margin)"
     }
 
     /// Display name, also the first word of the lock copy.

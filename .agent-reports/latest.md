@@ -1,3 +1,14 @@
+# Compass: the lock shows its possible error (2026-12-25)
+
+Done: the lock text ends with the reported heading error ("Moon · 71° ENE, ±18°"), spoken too. Docs updated.
+
+Blocked: not built or tested (Linux cloud session, no Xcode), same as the passed-moonrise change below.
+
+Next (Tessa): full suite in Xcode; check the longer pill and pinned bar on an SE and at AX sizes; compare the locked
+reading with Apple's Compass (Use True North on) while pointing at the moon.
+
+---
+
 # Compass: a passed moonrise doesn't lock (2026-12-23)
 
 Done: once the moon is up from today's moonrise, Moonrise never locks and its dot dims to 30%. Docs updated.

@@ -19,12 +19,19 @@ nonisolated struct CompassReadout: Equatable {
     let lead: String
     /// "ENE".
     let direction: String
+    /// "±18°", the heading's possible error: on the lock pill only.
+    var margin: String? = nil
 
     /// Between `lead` and `direction`, as in `CompassFormatter.bearing(for:)`.
     static let separator = " "
 
-    /// The whole line as plain text: "Moonrise · 58° ENE".
+    /// What follows `lead`, all in the smaller size: "ENE" or "ENE, ±18°".
+    var trailing: String {
+        [direction, margin].compactMap(\.self).joined(separator: ", ")
+    }
+
+    /// The whole line as plain text: "Moonrise · 58° ENE, ±18°".
     var string: String {
-        lead + Self.separator + direction
+        lead + Self.separator + trailing
     }
 }

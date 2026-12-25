@@ -648,7 +648,7 @@ struct CompassViewModelTests {
 
         harness.heading.send(Self.reading(74))
         await waitUntil { harness.viewModel.lockedKind != nil }
-        #expect(harness.viewModel.lockReadout == CompassReadout(lead: "Moonrise · 72°", direction: "ENE"))
+        #expect(harness.viewModel.lockReadout == CompassReadout(lead: "Moonrise · 72°", direction: "ENE", margin: "±3°"))
         #expect(harness.viewModel.showsPinnedBar)
     }
 
@@ -662,16 +662,32 @@ struct CompassViewModelTests {
         await waitUntil { harness.viewModel.lockedKind != nil }
 
         #expect(harness.viewModel.lockedKind == .moonrise)
-        #expect(harness.viewModel.lockText == "Moonrise · 72° ENE")
+        #expect(harness.viewModel.lockText == "Moonrise · 72° ENE, ±3°")
         #expect(harness.viewModel.headingText == "74° ENE")
         // Split for the smaller direction letters (COMPASS-1.1.md §9.10),
         // reading exactly like the plain forms.
-        #expect(harness.viewModel.lockReadout == CompassReadout(lead: "Moonrise · 72°", direction: "ENE"))
+        #expect(harness.viewModel.lockReadout == CompassReadout(lead: "Moonrise · 72°", direction: "ENE", margin: "±3°"))
         #expect(harness.viewModel.headingReadout == CompassReadout(lead: "74°", direction: "ENE"))
         #expect(harness.viewModel.lockReadout?.string == harness.viewModel.lockText)
         #expect(harness.viewModel.headingReadout?.string == harness.viewModel.headingText)
-        #expect(harness.viewModel.lockAccessibilityLabel == "Pointing at moonrise, 72 degrees east-northeast")
+        #expect(harness.viewModel.lockAccessibilityLabel == "Pointing at moonrise, 72 degrees east-northeast, give or take 3 degrees")
         #expect(harness.viewModel.headingAccessibilityLabel == "Heading 74 degrees east-northeast")
+    }
+
+    @Test("The lock's margin follows the heading's accuracy; the bearing stays")
+    func lockMarginFollowsAccuracy() async {
+        let harness = Self.makeRunningHarness()
+        harness.heading.send(Self.reading(72))
+        await waitUntil { harness.viewModel.lockedKind == .moonrise }
+
+        harness.heading.send(Self.reading(72, accuracy: 17.2))
+        await waitUntil { harness.viewModel.reading?.accuracy == 17.2 }
+
+        #expect(harness.viewModel.lockText == "Moonrise · 72° ENE, ±18°")
+        #expect(harness.viewModel.lockAccessibilityLabel
+            == "Pointing at moonrise, 72 degrees east-northeast, give or take 18 degrees")
+        #expect(harness.viewModel.headingText == "72° ENE")
+        #expect(harness.viewModel.lockAcquisitionCount == 1)
     }
 
     @Test("Holds, then releases, as the heading moves away")
@@ -1274,7 +1290,7 @@ struct CompassViewModelTests {
         let harness = Self.makeRunningHarness(position: Self.moonUp)
         harness.heading.send(Self.reading(Self.moonAzimuth))
         await waitUntil { harness.viewModel.lockedKind == .moon }
-        #expect(harness.viewModel.lockText == "Moon · 140° SE")
+        #expect(harness.viewModel.lockText == "Moon · 140° SE, ±3°")
 
         harness.moon.position = Self.moonDown
         await waitUntil { harness.sleeper.pendingCount == 1 }

@@ -138,4 +138,14 @@ nonisolated struct CompassFormatterTests {
     func spokenDegrees(azimuth: Double, expected: String) {
         #expect(formatter.spokenDegrees(for: azimuth) == expected)
     }
+
+    @Test("The margin rounds up and is never ±0°", arguments: [
+        (17.2, "±18°", "give or take 18 degrees"),
+        (18.0, "±18°", "give or take 18 degrees"),
+        (0.0, "±1°", "give or take 1 degree"),
+    ])
+    func margin(accuracy: Double, shown: String, spoken: String) {
+        #expect(formatter.margin(for: accuracy) == shown)
+        #expect(formatter.spokenMargin(for: accuracy) == spoken)
+    }
 }
