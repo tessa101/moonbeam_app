@@ -1,3 +1,14 @@
+# Compass eases between days (2026-12-25)
+
+Done: on a day change Rise, Set and the arc ease to their new bearings (0.5 s), "Now" fades; text swaps at once as before.
+Tests added, filmed in the simulator. Board 16 in Claude Design matches.
+
+Next (Tessa): try it on the phone, also with Reduce Motion on.
+
+Blocked: nothing. Known: SentenceTokenTests fail on the iOS 27.2 simulator without this change too.
+
+---
+
 # Last night's moon: built and tested on the Mac (2026-12-24)
 
 Done: merged `claude/relaxed-johnson-azxkl1`; it compiles and all 1,078 tests pass. Updated tests that expected last

@@ -738,3 +738,9 @@
 2026-12-25 03:42 UTC card labels + last-night slide: written on top of the youthful-darwin merge; NOT built or tested; committing
 2026-12-24 19:48 last-night flow: merged relaxed-johnson-azxkl1 into project-thread-9rnu0a, building and running full suite on the Mac
 2026-12-24 20:13 last-night flow: 1078 tests pass, no-rise wording fixed, committing
+2026-12-25 09:44 compass day-change ease: writing it
+2026-12-25 09:45 compass ease: building and running compass tests
+2026-12-25 09:47 compass ease: 36 compass tests pass; full suite in two halves
+2026-12-25 09:54 compass ease: 3 suites fail on iOS 27.2 sim; comparing with iOS 27.0 and with HEAD
+2026-12-25 09:59 compass ease: suite failures not from this change (HEAD fails the same on 27.2); filming
+2026-12-25 10:01 compass ease: committed and pushed (36a109f)
