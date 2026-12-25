@@ -498,6 +498,19 @@ a quick tap releases before the spring is seen. Tessa chose **a stronger press p
   does the heading. Reduce Motion: no ease, as before.
 - Built as `CompassMarks`, `CompassDrawnMarks` and `CompassDayEase`; `CompassDial.easeRemaining` runs like `settleOffset`.
 
+### 9.22 Static things stay static between days (Tessa, 2026-12-25)
+- **Title:** all three lines share one scale, which came from the selected date's width, so "Where can I find", the icons
+  and the city changed size with every date. It now comes from the widest date the title can show (measured in the
+  title's font, `SentenceDateWidth`). Dates in another year carry the year and are much wider, so they're sized as their
+  own group: the title still changes size once when stepping across New Year. Default text size only; other sizes don't
+  shrink, and a long date can still wrap there.
+- **Card:** other dates keep the room today's bottom line takes (`CompassViewModel.todayFootnote`), LIVE line included,
+  and the rise/set row is never shorter than a full-size column (today's three columns shrink to 90%, 2.7 pt less).
+- **Still differs on today:** its three columns' times are at 90%, so the directions sit about 3 pt higher than on other
+  dates. Left for the card redesign.
+- Tests: `DayStepStaticTests` (city and calendar icon within 0.3 pt on 402 and 375 pt screens; card height on four dates).
+
+
 ## Decision log
 
 - **2026-10-02 (Tessa):** Compass 1.1 reviewed. Keep the Up now row, lock highlight, needle, ticks, crosshair,

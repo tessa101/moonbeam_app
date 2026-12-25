@@ -1,3 +1,14 @@
+# Static title and card between days (2026-12-25)
+
+Done: the title keeps one size for every date of the year, and the card one height, so nothing below it moves.
+
+Next (Tessa): try it on the phone. Open: the title still changes size once across New Year (dates gain a year); today's
+directions sit about 3 pt higher than other days'.
+
+Blocked: nothing.
+
+---
+
 # Compass eases between days (2026-12-25)
 
 Done: on a day change Rise, Set and the arc ease to their new bearings (0.5 s), "Now" fades; text swaps at once as before.

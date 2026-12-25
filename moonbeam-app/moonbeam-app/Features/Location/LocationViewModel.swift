@@ -423,6 +423,39 @@ final class LocationViewModel {
         )
     }
 
+    /// Every date text the title can show like the selected day's, for sizing
+    /// it (COMPASS-1.1.md §9.22). Empty with no place. Rebuilt only when the
+    /// place's day, or whether the year shows, changes.
+    var madlibDateTexts: [String] {
+        guard let place else { return [] }
+        let day = selectedStartOfDay(for: place)
+        let today = DaySelection.today.startOfDay(in: place.timeZone, now: now())
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = place.timeZone
+        let key = MadlibDateTextsKey(
+            today: today,
+            showsYear: !calendar.isDate(day, equalTo: today, toGranularity: .year),
+            timeZone: place.timeZone
+        )
+        if let cached = madlibDateTextsCache, cached.key == key { return cached.texts }
+        let texts = madlibFormatter.dateTexts(
+            day: day,
+            today: today,
+            reach: DaySelection.maximumDayOffset,
+            timeZone: place.timeZone
+        )
+        madlibDateTextsCache = (key, texts)
+        return texts
+    }
+
+    private struct MadlibDateTextsKey: Equatable {
+        let today: Date
+        let showsYear: Bool
+        let timeZone: TimeZone
+    }
+
+    @ObservationIgnored private var madlibDateTextsCache: (key: MadlibDateTextsKey, texts: [String])?
+
     /// A tap on a madlib token: the date opens the calendar, the place opens
     /// the search sheet (§3.1, SEARCH-RECENTS.md §1).
     func open(_ token: MadlibFormatter.Token.Kind) {

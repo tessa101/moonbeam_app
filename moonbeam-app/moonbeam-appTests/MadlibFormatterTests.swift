@@ -212,3 +212,24 @@ nonisolated struct MadlibFormatterTests {
         return try #require(calendar.date(from: components))
     }
 }
+
+@Suite("Title sizing dates")
+struct MadlibDateTextsTests {
+
+    @Test("This year's dates have no year, others do, matching the selected day")
+    func textsMatchTheYearRule() throws {
+        let zone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 23)))
+        let nextYear = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 4)))
+        let formatter = MadlibFormatter(locale: Locale(identifier: "en_US"))
+
+        let thisYear = formatter.dateTexts(day: today, today: today, reach: 366, timeZone: zone)
+        let other = formatter.dateTexts(day: nextYear, today: today, reach: 366, timeZone: zone)
+
+        #expect(thisYear.count + other.count == 733)
+        #expect(thisYear.contains("on Thu, Dec 24") && !thisYear.contains { $0.contains("202") })
+        #expect(other.contains("on Mon, Jan 4, 2027") && other.allSatisfy { $0.contains("202") })
+    }
+}

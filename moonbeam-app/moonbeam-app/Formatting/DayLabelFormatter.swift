@@ -57,6 +57,18 @@ nonisolated struct DayLabelFormatter {
         return day.formatted(style)
     }
 
+    /// Every label `label(for:today:timeZone:)` can give within `reach` days
+    /// of `today`, with the year or without it, as `day`'s own label is. For
+    /// sizing a line so it doesn't change size between them.
+    func labels(like day: Date, today: Date, reach: Int, timeZone: TimeZone) -> [String] {
+        let calendar = displayCalendar(timeZone: timeZone)
+        let hasYear = !isSameYear(day, today, timeZone: timeZone)
+        return (-reach...reach)
+            .compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+            .filter { isSameYear($0, today, timeZone: timeZone) != hasYear }
+            .map { label(for: $0, today: today, timeZone: timeZone) }
+    }
+
     /// The moon card's header: "Today · Wed, Sep 30" on the place's today,
     /// otherwise the same as `label(for:today:timeZone:)` (DESIGN-1.1.md
     /// §3.2). With the calendar's Today chip gone, it's the card's only

@@ -10,7 +10,8 @@ import SwiftUI
 /// open the calendar and the search sheet.
 ///
 /// Always three lines, so the card below never jumps as the date or city
-/// changes length. Each line is one `Text`. At the default size all three
+/// changes length, and sized for the widest date it can show, so the words
+/// don't change size from day to day either (COMPASS-1.1.md §9.22). Each line is one `Text`. At the default size all three
 /// share one scale (`MadlibScale`: the smallest any line needs, down to
 /// 70%) and a line wraps only below that; at other sizes nothing shrinks
 /// and long lines wrap (§3.1a). Tokens keep that same text layout, with
@@ -110,8 +111,14 @@ struct MadlibSentence: View {
                     .accessibilityHidden(hidesLine(index, pending: sentence.placeIsPending))
                     .background(alignment: .leading) {
                         // Measures the line at full size on one line. It
-                        // doesn't depend on `scale`, so there's no loop.
-                        text
+                        // doesn't depend on `scale`, so there's no loop. The
+                        // date's line is as wide as its widest date.
+                        ZStack(alignment: .leading) {
+                            text
+                            if let widest = widestDateLine(sentence.lines[index]) {
+                                Self.text(for: widest)
+                            }
+                        }
                             .font(Theme.Fonts.sentence)
                             .fixedSize()
                             .hidden()
@@ -165,6 +172,21 @@ struct MadlibSentence: View {
     /// The place line stays out while detecting, and until its reveal runs.
     private func hidesLine(_ index: Int, pending: Bool) -> Bool {
         index == Self.placeLineIndex && (pending || !placeRevealed)
+    }
+
+    // MARK: - Date line
+
+    /// `line` with the widest date in its date token; `nil` for the other
+    /// lines, and on `noCity`, whose date doesn't change.
+    private func widestDateLine(_ line: [MadlibFormatter.Part]) -> [MadlibFormatter.Part]? {
+        guard fillHeight == nil,
+              line.contains(where: { if case let .token(token) = $0 { token.kind == .date } else { false } }),
+              let widest = SentenceDateWidth.widest(of: viewModel.madlibDateTexts)
+        else { return nil }
+        return line.map { part in
+            guard case let .token(token) = part, token.kind == .date else { return part }
+            return .token(token.withText(widest))
+        }
     }
 
     // MARK: - Text

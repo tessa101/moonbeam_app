@@ -190,6 +190,12 @@ final class CompassViewModel {
 
     /// Guidance describes the selected city's today even without a local compass.
     private(set) var guidance: String?
+
+    /// What today's card last said in its bottom line. Kept while another
+    /// day shows, so that card can leave the same room and nothing below it
+    /// moves (COMPASS-1.1.md §9.22). `nil` for a place whose today hasn't
+    /// been shown yet, or with nothing to say.
+    private(set) var todayFootnote: TodayFootnote?
     @ObservationIgnored private var guidanceCachePlace: Place?
     @ObservationIgnored private var guidanceCacheDay: Date?
     @ObservationIgnored private var guidancePhase: MoonPhase?
@@ -622,6 +628,7 @@ final class CompassViewModel {
                 break
             }
         }
+        if reloads { todayFootnote = nil }
         rebuildTargets()
         if stepsDay, showedCompass, visibility.showsCompass {
             dayEaseCount += 1
@@ -1029,6 +1036,11 @@ final class CompassViewModel {
             // Yesterday's card, live: its own moon, still up.
             guidance = upNowFormatter.lastNight(set: livePass.set, in: place.timeZone).lineText
         } else { guidance = nil }
+        if context.isToday {
+            let footnote = lastNightMoon.map { TodayFootnote(text: $0.lineText, isLive: true) }
+                ?? guidance.map { TodayFootnote(text: $0, isLive: false) }
+            if footnote != todayFootnote { todayFootnote = footnote }
+        }
     }
 
     private func setTargets(_ newTargets: [CompassTarget]) {

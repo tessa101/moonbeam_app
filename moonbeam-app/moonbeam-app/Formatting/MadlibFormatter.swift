@@ -181,6 +181,15 @@ nonisolated struct MadlibFormatter {
         )
     }
 
+    /// The date line with the date token's text replaced by each date it can
+    /// show within `reach` days (with the year or without it, like `day`):
+    /// the title is sized for the widest, so stepping days doesn't resize it
+    /// (COMPASS-1.1.md §9.22).
+    func dateTexts(day: Date, today: Date, reach: Int, timeZone: TimeZone) -> [String] {
+        dayLabels.labels(like: day, today: today, reach: reach, timeZone: timeZone)
+            .map { Self.datePrefix + $0 }
+    }
+
     // MARK: - Tokens
 
     private func dateToken(timeZone: TimeZone, day: Date, dayOffset: Int, today: Date) -> Token {
@@ -258,5 +267,15 @@ nonisolated private extension MadlibFormatter.Token {
             text: text.replacingOccurrences(of: " ", with: space),
             accessibilityLabel: accessibilityLabel
         )
+    }
+}
+
+// MARK: - Sizing
+
+nonisolated extension MadlibFormatter.Token {
+
+    /// The same token with other words, for measuring only.
+    func withText(_ text: String) -> Self {
+        Self(kind: kind, symbol: symbol, text: text, accessibilityLabel: accessibilityLabel)
     }
 }

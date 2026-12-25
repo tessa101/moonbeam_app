@@ -744,3 +744,5 @@
 2026-12-25 09:54 compass ease: 3 suites fail on iOS 27.2 sim; comparing with iOS 27.0 and with HEAD
 2026-12-25 09:59 compass ease: suite failures not from this change (HEAD fails the same on 27.2); filming
 2026-12-25 10:01 compass ease: committed and pushed (36a109f)
+2026-12-25 10:03 static title and card: cause found, writing the fix
+2026-12-25 10:06 static title and card: fixed; full suite in two halves

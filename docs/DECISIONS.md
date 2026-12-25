@@ -5,6 +5,13 @@
 
 ---
 
+### 2026-12-25 · The title is sized for its widest date (Tessa: static things stay static)
+- **Decision:** one title size for every date of the year, and one card height for every day (COMPASS-1.1.md §9.22).
+- **Cost:** "today" shows slightly smaller than before, and other days have blank room under rise/set while today has a
+  LIVE line.
+- **Considered:** shrinking only the date (lines of different sizes, ruled out in §3.1a); sizing for dates with a year too
+  (a much smaller title all year).
+
 ### 2026-12-25 · Changing days: text swaps at once, only the compass eases (Tessa)
 - **Decision:** Rise, Set and the arc ease to the new day over 0.5 s; everything else changes as it always has
   (COMPASS-1.1.md §9.21).

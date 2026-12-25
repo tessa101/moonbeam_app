@@ -148,8 +148,9 @@ struct MoonCard: View {
         }
     }
 
-    /// Standard sizes reserve a line on other dates. AX uses only the
-    /// guidance that is present, so an absent message leaves no empty block.
+    /// At standard sizes other dates keep the room today's bottom line takes
+    /// (COMPASS-1.1.md §9.22). AX uses only the guidance that is present, so
+    /// an absent message leaves no empty block.
     private static let guidanceBulletSpacing: CGFloat = 6
     private static let liveLineSpacing: CGFloat = 8
 
@@ -177,11 +178,25 @@ struct MoonCard: View {
                 guidanceText(guidance)
             }
         } else if !dynamicTypeSize.isAccessibilitySize {
+            footnoteRoom
+                .hidden()
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// As tall as today's bottom line, or one line with none.
+    @ViewBuilder
+    private var footnoteRoom: some View {
+        if !viewModel.isOnToday, let footnote = viewModel.compass.todayFootnote {
+            if footnote.isLive {
+                liveLine(footnote.text, action: {})
+            } else {
+                guidanceText(footnote.text)
+            }
+        } else {
             Text(" ")
                 .font(Theme.Fonts.label)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .hidden()
-                .accessibilityHidden(true)
         }
     }
 
@@ -459,13 +474,37 @@ struct MoonCard: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The row, never shorter than a full-size column at the default size:
+    /// three columns may shrink their text to fit, two don't, and the card's
+    /// height has to be the same on both (COMPASS-1.1.md §9.22).
+    private func riseSetRow(_ layout: RiseSetLayout) -> some View {
+        ZStack(alignment: .topLeading) {
+            if MadlibScale.shrinks(at: dynamicTypeSize) {
+                column(Self.heightSample, event: .rise, isHighlighted: false)
+                    .fixedSize()
+                    .frame(width: 0)
+                    .hidden()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            riseSetColumns(layout)
+        }
+    }
+
+    /// Only its height counts; the words are never shown.
+    private static let heightSample = MoonTableViewModel.Column(
+        title: roseTitle,
+        detail: .time(TimeText(AttributedString("12:00")), timeZone: nil, direction: RiseSetLayout.placeholderBearing),
+        accessibilityLabel: ""
+    )
+
     /// Moon up: three columns, the widest that fits of `threeColumnRungs`
     /// (the connector gives first, then the text shrinks); past that, at the
     /// default size the text wraps at 80%, at other sizes the pill row
     /// fallback. Otherwise rise and set hug their ends, joined by the dim
     /// line, or as built (two halves) when they don't fit.
     @ViewBuilder
-    private func riseSetRow(_ layout: RiseSetLayout) -> some View {
+    private func riseSetColumns(_ layout: RiseSetLayout) -> some View {
         if let bearing = layout.bearing {
             ViewThatFits(in: .horizontal) {
                 ForEach(threeColumnRungs, id: \.self) { rung in
