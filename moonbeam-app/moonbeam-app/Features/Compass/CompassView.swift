@@ -46,6 +46,13 @@ struct CompassView: View {
     /// offset, then animated to 0 (§12.4).
     @State private var settleOffset = 0.0
 
+    /// The day step's ease as drawn (COMPASS-1.1.md §9.21): what the dial
+    /// showed when it began, how much is left, and when it began, so a step
+    /// taken mid-ease carries on from what's on screen.
+    @State private var easeFrom: CompassDrawnMarks?
+    @State private var easeRemaining = 0.0
+    @State private var easeStartedAt: Date?
+
     /// The default readout slot holds the dial still during lock changes.
     /// At AX sizes this is a minimum: wrapped pills reserve their full height.
     @ScaledMetric(relativeTo: .title2) private var readoutHeight = Self.readoutBaseHeight
@@ -239,8 +246,13 @@ struct CompassView: View {
                 moonGlyph: viewModel.moonGlyph,
                 arc: viewModel.arc,
                 showsMoonPulse: viewModel.showsMoonPulse,
-                settleOffset: reduceMotion ? 0 : settleOffset
+                settleOffset: reduceMotion ? 0 : settleOffset,
+                easeFrom: easeFrom,
+                easeRemaining: reduceMotion ? 0 : easeRemaining
             )
+            .onChange(of: viewModel.dayEase) { _, ease in
+                runDayEase(ease)
+            }
             .accessibilityFocused($dialFocus, equals: .dial)
             // The dial's frame is symmetric about the face's centre.
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { centreY in
@@ -296,6 +308,42 @@ struct CompassView: View {
         let delay = max(revealsAt?.timeIntervalSinceNow ?? 0, 0)
         withAnimation(Self.settleAnimation(delay: delay)) {
             settleOffset = 0
+        }
+    }
+
+    /// A step to another day (COMPASS-1.1.md §9.21): snap to what was on
+    /// screen, then ease to the new day. Reduce Motion: none.
+    private func runDayEase(_ ease: CompassDayEase?) {
+        var snap = Transaction()
+        snap.disablesAnimations = true
+        guard let ease, !reduceMotion else {
+            withTransaction(snap) {
+                easeFrom = nil
+                easeRemaining = 0
+                easeStartedAt = nil
+            }
+            return
+        }
+        let started = Date.now
+        let elapsed = easeStartedAt.map { started.timeIntervalSince($0) } ?? CompassDayEase.duration
+        let progress = min(max(elapsed / CompassDayEase.duration, 0), 1)
+        let shown = CompassDrawnMarks(
+            new: ease.from,
+            old: easeFrom,
+            remaining: 1 - UnitCurve.easeInOut.value(at: progress)
+        )
+        withTransaction(snap) {
+            easeFrom = shown
+            easeRemaining = 1
+            easeStartedAt = started
+        }
+        Task {
+            // Let the snap land before animating away from it.
+            await Task.yield()
+            guard easeStartedAt == started else { return }
+            withAnimation(.easeInOut(duration: CompassDayEase.duration)) {
+                easeRemaining = 0
+            }
         }
     }
 

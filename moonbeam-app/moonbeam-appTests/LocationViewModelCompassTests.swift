@@ -422,6 +422,35 @@ struct LocationViewModelCompassTests {
         #expect(tomorrowRise.azimuth != todayRise.azimuth)
     }
 
+    @Test("Stepping a day eases the dial from the day it showed; a second step starts a new ease")
+    func dayStepEases() async {
+        let harness = Self.makeHarness()
+        await harness.viewModel.start()
+        let compass = harness.viewModel.compass
+        #expect(compass.dayEase == nil)
+        let today = CompassMarks(targets: compass.targets, arc: compass.arc, moonGlyph: compass.moonGlyph)
+
+        harness.viewModel.nextDay()
+        #expect(compass.dayEase == CompassDayEase(generation: 1, from: today))
+        let tomorrow = CompassMarks(targets: compass.targets, arc: compass.arc, moonGlyph: compass.moonGlyph)
+
+        harness.viewModel.nextDay()
+        #expect(compass.dayEase == CompassDayEase(generation: 2, from: tomorrow))
+    }
+
+    @Test("Coming back to the foreground on the same day doesn't start an ease")
+    func foregroundDoesNotEase() async {
+        let harness = Self.makeHarness()
+        await harness.viewModel.start()
+        harness.viewModel.nextDay()
+        let ease = harness.viewModel.compass.dayEase
+
+        harness.viewModel.sceneDidEnterBackground()
+        await harness.viewModel.sceneDidBecomeActive()
+
+        #expect(harness.viewModel.compass.dayEase == ease)
+    }
+
     @Test("The moon target only on today")
     func moonOnlyOnToday() async {
         let moon = FakeMoonService(

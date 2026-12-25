@@ -20,7 +20,7 @@ Placed directly under the city name, above the moon table (sketch #3).
 ```
 
 - **Field (center):** calendar icon + date label + chevron. It fills the space between ‹ and ›, with the label centred, so its width doesn't change with the date text. Tapping it opens the calendar sheet (§2).
-- **Previous ‹ / Next › buttons** on either side of the field: move one day back or forward. The moon data updates right away. No animation in this step (swipe/card transitions are V2, §7).
+- **Previous ‹ / Next › buttons** on either side of the field: move one day back or forward. The moon data updates right away. No animation in this step (swipe/card transitions are V2, §7). Since 2026-12-25 the compass's Rise and Set ease to their new bearings (COMPASS-1.1.md §9.21); the text still swaps at once.
 - **No Today chip on the main screen** (removed in the Step 3 review, 2026-09-26). The row is just ‹ [field] ›. Going back to today is the calendar sheet's **Today** button (§2): open the calendar, then tap Today.
 - **Label format** (shortened in the Step 3 review, 2026-09-26):
   - Weekday, month and day: `Sun, Sep 27`. No relative word.

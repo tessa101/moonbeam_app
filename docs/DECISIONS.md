@@ -5,6 +5,13 @@
 
 ---
 
+### 2026-12-25 · Changing days: text swaps at once, only the compass eases (Tessa)
+- **Decision:** Rise, Set and the arc ease to the new day over 0.5 s; everything else changes as it always has
+  (COMPASS-1.1.md §9.21).
+- **Why:** Tessa liked the compass easing in the prototype and found every version of moving text jarring.
+- **Considered:** sliding the whole page; rolling, crossfading or blurring the text (Claude Design boards 13 to 16).
+- **Kept:** the slide to last night's card (DAY-TRIP.md §4d), which Tessa hasn't ruled on.
+
 ### 2026-12-24 · Card: a countdown, not "Set for today", while last night's moon is up
 - **Decision:** on a day with no moonrise of its own, today's card says "Not up yet · in 16h 27m" while last night's
   moon is still up (DAY-TRIP.md §4e). After that moon sets it's "Set for today · Back late tonight" as before.

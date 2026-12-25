@@ -177,6 +177,11 @@ final class CompassViewModel {
     /// with no compass, no moonrise, or no pass found.
     private(set) var arc: CompassArc?
 
+    /// The latest step to another day in the same place, which the dial
+    /// eases (COMPASS-1.1.md §9.21). `nil` after anything else that moves the
+    /// marks (a new place), which shows at once.
+    private(set) var dayEase: CompassDayEase?
+
     /// The moon card's Up now row (COMPASS-1.1.md §3): today with the
     /// compass shown, from the same position, pass and tick as the Moon
     /// target, so the card and the dial agree. `nil` on other dates and
@@ -275,6 +280,7 @@ final class CompassViewModel {
 
     @ObservationIgnored private var context = CompassContext.empty
     @ObservationIgnored private var isOnScreen = false
+    @ObservationIgnored private var dayEaseCount = 0
 
     /// The map sheet is open and running its own heading session (MAP.md
     /// §3.10). The heading service takes one session at a time, so the
@@ -577,6 +583,11 @@ final class CompassViewModel {
         // update changes the rise/set/moon markers in place; replaying the
         // settle there makes a steady, already-loaded compass twitch.
         let reloads = context.place != self.context.place
+        // A step to another day eases; a new day's first marks don't.
+        let stepsDay = !reloads && context.moonDay != nil && self.context.moonDay != nil
+            && context.moonDay != self.context.moonDay
+        let previousMarks = CompassMarks(targets: targets, arc: arc, moonGlyph: moonGlyph)
+        let showedCompass = visibility.showsCompass
         self.context = context
         let glyph = context.moonDay.map {
             PhaseGlyphGeometry(illumination: $0.illumination, phaseAngle: $0.phaseAngle)
@@ -612,6 +623,12 @@ final class CompassViewModel {
             }
         }
         rebuildTargets()
+        if stepsDay, showedCompass, visibility.showsCompass {
+            dayEaseCount += 1
+            dayEase = CompassDayEase(generation: dayEaseCount, from: previousMarks)
+        } else if reloads, dayEase != nil {
+            dayEase = nil
+        }
         let wasSensing = isSensing
         updateSensors()
         // Starting the sensors begins its own entrance.

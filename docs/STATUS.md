@@ -1,5 +1,7 @@
 # Status & Handoff
 
+_Compass eases between days, 2026-12-25 (branch `claude/project-thread-9rnu0a`): COMPASS-1.1.md §9.21. 9 new tests; filmed in the simulator. Full suite: everything passes on iOS 27.0 or 27.2, but `SentenceTokenTests` fails on the iOS 27.2 simulator with or without this change, and `PlaceChangeLayoutTests` is flaky on a busy Mac (also without it). Next: Tessa on the phone; Reduce Motion not checked by eye._
+
 _Last night's moon, built and tested on the Mac, 2026-12-24 (branch `claude/project-thread-9rnu0a`, which includes `claude/relaxed-johnson-azxkl1`): the after-midnight, weekday-label, slide, passed-moonrise and lock-error work now compiles, and all 1,078 tests pass. Fixed "Set for today" showing above the LIVE line on a no-moonrise day (DAY-TRIP.md §4e). New Debug launch state `-screenState lastNight`. The `SentenceTokenTests` accessibility-tree failures are a simulator setting, not the app: they pass with accessibility enabled on the simulator. Next: Tessa on the phone after midnight, including the slide and Reduce Motion._
 
 _Weekday labels and the slide to last night's card, 2026-12-25 (branch `claude/relaxed-johnson-azxkl1`, which now includes `claude/youthful-darwin-8q98xy`): DAY-TRIP.md §4d. Four tests added or extended in `LastNightMoonTests`; label tests updated. **Not built or tested** (no Xcode in the cloud session). Next: full suite; on the phone after midnight, check the slide from the dialog and from the LIVE line, that the compass stays put, and Reduce Motion._

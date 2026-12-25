@@ -488,6 +488,16 @@ a quick tap releases before the spring is seen. Tessa chose **a stronger press p
 - **2026-10-15 (5.13.3, Tessa):** the minimum is now **100 ms**, the same `PressHold.minimum` every shared style uses
   (STEP-5.13 §4). Look and haptic unchanged.
 
+### 9.21 Rise and Set ease between days (Tessa, 2026-12-25)
+- **Only the compass moves.** On a day change every word and number still swaps at once, as before. Text rolls, fades
+  and blurs were tried in Claude Design (board 16) and rejected as jarring.
+- Rise, Set and the arc's ends turn round the dial to their new bearings, the short way, over 0.5 s ease-in-out. One mark
+  each, never two. Anything only one day has (the live Moon and "Now", or a day with no moonrise) fades over the same
+  time, and so does the lit/dimmed look.
+- A step taken mid-ease carries on from what's on screen. A new place doesn't ease (it has the entrance's settle), nor
+  does the heading. Reduce Motion: no ease, as before.
+- Built as `CompassMarks`, `CompassDrawnMarks` and `CompassDayEase`; `CompassDial.easeRemaining` runs like `settleOffset`.
+
 ## Decision log
 
 - **2026-10-02 (Tessa):** Compass 1.1 reviewed. Keep the Up now row, lock highlight, needle, ticks, crosshair,

@@ -29,8 +29,10 @@ import SwiftUI
 /// move each one in a straight line, through the centre: LOADER.md §12.4).
 /// The one motion is `settleOffset`, the entrance's settle: animatable, so
 /// every frame places everything at its angle and the dial turns as one
-/// piece, by the short way the offset already encodes. Otherwise only the
-/// lock change animates, and not with Reduce Motion.
+/// piece, by the short way the offset already encodes. `easeRemaining` works
+/// the same way for a step to another day (COMPASS-1.1.md §9.21): Rise, Set
+/// and the arc turn to their new bearings. Otherwise only the lock change
+/// animates, and none of it with Reduce Motion.
 ///
 /// For VoiceOver it's one element that reads its targets ("Targets:
 /// moonrise, 72 degrees east-northeast; …"); with no targets it's hidden.
@@ -65,9 +67,18 @@ struct CompassDial: View, Animatable {
     /// animated to 0 by `CompassView`.
     var settleOffset = 0.0
 
-    var animatableData: Double {
-        get { settleOffset }
-        set { settleOffset = newValue }
+    /// The day before the latest step (`CompassViewModel.dayEase`), and how
+    /// much of the ease away from it is left: 1 at its start, 0 at rest;
+    /// animated to 0 by `CompassView`.
+    var easeFrom: CompassDrawnMarks? = nil
+    var easeRemaining = 0.0
+
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(settleOffset, easeRemaining) }
+        set {
+            settleOffset = newValue.first
+            easeRemaining = newValue.second
+        }
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -219,9 +230,9 @@ struct CompassDial: View, Animatable {
     /// The moon is down: the next pass, all dotted, and its rise and set
     /// dots, at 30%.
     private static let arcNextPassOpacity = 0.3
-    /// The moonrise dot once the moon is up from it: as the travelled arc it
-    /// sits at the start of.
-    private static let passedTargetOpacity = arcTravelledOpacity
+    /// A rise or set dot that isn't lit: with the next pass, or the moonrise
+    /// once the moon is up from it (as the travelled arc it starts).
+    private static let dimmedOpacity = arcNextPassOpacity
     /// The arc is drawn as straight steps this many degrees long.
     private static let arcStepDegrees = 1.0
 
@@ -286,10 +297,13 @@ struct CompassDial: View, Animatable {
     private static let numberedDegrees = stride(from: heavyTickStepDegrees, to: fullTurnDegrees, by: heavyTickStepDegrees)
         .filter { !$0.isMultiple(of: cardinalStepDegrees) }
 
-    /// The moon is up and this is its pass; otherwise everything on the arc
-    /// is dimmed.
-    private var isMoonUp: Bool {
-        targets.contains { $0.kind == .moon }
+    /// The day's marks, or part way there from the last day's.
+    private var drawnMarks: CompassDrawnMarks {
+        CompassDrawnMarks(
+            new: CompassMarks(targets: targets, arc: arc, moonGlyph: moonGlyph),
+            old: easeFrom,
+            remaining: easeRemaining
+        )
     }
 
     private var marksOpacity: Double {
@@ -303,16 +317,15 @@ struct CompassDial: View, Animatable {
 
     /// What every mark's position is computed from. When it changes, the
     /// marks move to their new places with no animation of their own: a
-    /// rotation is only ever `settleOffset` frames.
+    /// rotation is only ever `settleOffset` or `easeRemaining` frames.
     private struct MarksGeometry: Equatable {
         let heading: Double?
-        let targets: [CompassTarget]
+        let marks: CompassDrawnMarks
         let lockedKind: CompassTarget.Kind?
-        let arc: CompassArc?
     }
 
     private var marksGeometry: MarksGeometry {
-        MarksGeometry(heading: displayHeading, targets: targets, lockedKind: lockedKind, arc: arc)
+        MarksGeometry(heading: displayHeading, marks: drawnMarks, lockedKind: lockedKind)
     }
 
     // MARK: - Body
@@ -508,7 +521,8 @@ struct CompassDial: View, Animatable {
     /// Moon to moonset. Moon down: the next pass, all dots, dimmed.
     @ViewBuilder
     private var arcTrack: some View {
-        if let arc {
+        if let drawn = drawnMarks.arc {
+            let arc = drawn.arc
             let dotted = StrokeStyle(
                 lineWidth: Self.arcDotSize,
                 lineCap: .round,
@@ -521,7 +535,7 @@ struct CompassDial: View, Animatable {
                 let high = max(arc.startAzimuth, arc.endAzimuth)
                 let seam = min(max(moonAzimuth, low), high)
                 let travelled = arcPath(from: arc.startAzimuth, to: seam)
-                let travelledColor = Theme.Colors.accent.opacity(Self.arcTravelledOpacity)
+                let travelledColor = Theme.Colors.accent.opacity(Self.arcTravelledOpacity * drawn.presence)
                 if lockedKind != nil {
                     travelled.stroke(
                         travelledColor,
@@ -530,11 +544,21 @@ struct CompassDial: View, Animatable {
                 } else {
                     travelled.stroke(travelledColor, style: dotted)
                 }
+                // The dots carry on from the travelled ones, so they're in the
+                // same places with or without a seam.
+                let remaining = StrokeStyle(
+                    lineWidth: Self.arcDotSize,
+                    lineCap: .round,
+                    dash: [Self.arcDotDash, Self.arcDotSpacing],
+                    dashPhase: Angle.degrees(abs(seam - arc.startAzimuth)).radians * arcRadius
+                )
+                let remainingOpacity = Self.arcNextPassOpacity
+                    + (Self.arcRemainingOpacity - Self.arcNextPassOpacity) * drawn.lit
                 arcPath(from: seam, to: arc.endAzimuth)
-                    .stroke(Theme.Colors.accent.opacity(Self.arcRemainingOpacity), style: dotted)
+                    .stroke(Theme.Colors.accent.opacity(remainingOpacity * drawn.presence), style: remaining)
             } else {
                 arcPath(from: arc.startAzimuth, to: arc.endAzimuth)
-                    .stroke(Theme.Colors.accent.opacity(Self.arcNextPassOpacity), style: dotted)
+                    .stroke(Theme.Colors.accent.opacity(Self.arcNextPassOpacity * drawn.presence), style: dotted)
             }
         }
     }
@@ -544,36 +568,45 @@ struct CompassDial: View, Animatable {
     /// go without). Rise and set dim with the arc while the moon is down, and
     /// a passed moonrise while it's up; a locked target never does.
     private var targetMarks: some View {
+        let drawn = drawnMarks
+        // The new day's labels, so none comes and goes as marks pass each
+        // other; a mark on its way out takes its label with it.
         let labels = CompassTargetLabels.labels(for: targets, lockedKind: lockedKind)
+            .merging(drawn.leavingLabels(for: targets)) { resting, _ in resting }
         return ZStack {
-            ForEach(targets, id: \.kind) { target in
+            ForEach(drawn.marks, id: \.target.kind) { mark in
+                let target = mark.target
                 let isLocked = target.kind == lockedKind
                 let size = Self.markSize(kind: target.kind, isLocked: isLocked)
                 let position = point(at: displayAzimuth(of: target), distance: arcRadius)
                 if target.kind == .moon, showsMoonPulse {
                     MoonPulse(reduceMotion: reduceMotion)
+                        .opacity(mark.presence)
                         .position(position)
                 }
                 // Grouped so the dot and its glow dim as one, then backed with
                 // `bg` so the arc's end dot doesn't show through a dimmed mark.
-                targetMark(kind: target.kind, isLocked: isLocked)
+                targetMark(kind: target.kind, isLocked: isLocked, moonGlyph: drawn.moonGlyph)
                     .compositingGroup()
-                    .opacity(targetOpacity(of: target, isLocked: isLocked))
+                    .opacity(isLocked ? 1 : Self.dimmedOpacity + (1 - Self.dimmedOpacity) * mark.lit)
                     .background {
                         Circle()
                             .fill(Theme.Colors.bg)
                             .frame(width: size, height: size)
                     }
+                    .opacity(mark.presence)
                     .position(position)
             }
             ArcLabelLayout(trackRadius: arcRadius) {
-                ForEach(targets.filter { labels[$0.kind] != nil }, id: \.kind) { target in
+                ForEach(drawn.marks.filter { labels[$0.target.kind] != nil }, id: \.target.kind) { mark in
+                    let target = mark.target
                     Text(labels[target.kind] ?? "")
                         .font(Theme.Fonts.dialTargetLabel)
                         .foregroundStyle(Theme.Colors.textBody)
                         .fixedSize()
                         .shadow(color: Theme.Colors.bg, radius: Self.labelHaloRadius)
                         .shadow(color: Theme.Colors.bg, radius: Self.labelHaloRadius)
+                        .opacity(mark.presence)
                         .layoutValue(key: ArcLabelLayout.LabelAngle.self, value: screenAngle(of: target.azimuth))
                         .layoutValue(
                             key: ArcLabelLayout.MarkRadius.self,
@@ -585,12 +618,6 @@ struct CompassDial: View, Animatable {
         }
         .frame(width: frameSize.width, height: frameSize.height)
         .transaction(value: marksGeometry) { $0.animation = nil }
-    }
-
-    private func targetOpacity(of target: CompassTarget, isLocked: Bool) -> Double {
-        if isLocked { return 1 }
-        if target.hasPassed { return Self.passedTargetOpacity }
-        return isMoonUp ? 1 : Self.arcNextPassOpacity
     }
 
     /// Where a target is drawn: its azimuth, except the Moon while locked,
@@ -631,10 +658,14 @@ struct CompassDial: View, Animatable {
     /// A target's mark; locked, it grows and gets a ring and a strong glow
     /// (§3.3), the live Moon included. The Moon sits on a `bg` disc that
     /// cuts the arc away round it.
-    private func targetMark(kind: CompassTarget.Kind, isLocked: Bool) -> some View {
+    private func targetMark(
+        kind: CompassTarget.Kind,
+        isLocked: Bool,
+        moonGlyph: PhaseGlyphGeometry?
+    ) -> some View {
         let size = Self.markSize(kind: kind, isLocked: isLocked)
         let discSize = size + 2 * Self.moonDiscMargin
-        return targetFace(kind: kind, isLocked: isLocked)
+        return targetFace(kind: kind, isLocked: isLocked, moonGlyph: moonGlyph)
             .frame(width: size, height: size)
             .background {
                 if isLocked {
@@ -666,7 +697,11 @@ struct CompassDial: View, Animatable {
     /// so it can't pass for a moonrise. It's placed, not rotated, so it stays
     /// upright. Rise and set are `moonLit` dots with a faint amber glow.
     @ViewBuilder
-    private func targetFace(kind: CompassTarget.Kind, isLocked: Bool) -> some View {
+    private func targetFace(
+        kind: CompassTarget.Kind,
+        isLocked: Bool,
+        moonGlyph: PhaseGlyphGeometry?
+    ) -> some View {
         if kind == .moon, let moonGlyph {
             let glowSize = Self.markSize(kind: kind, isLocked: isLocked) * Self.moonGlowScale
             PhaseGlyph(geometry: moonGlyph, glowCSSBlur: 0)
