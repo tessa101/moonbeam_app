@@ -60,7 +60,7 @@ struct LastNightMoonTests {
     @Test("Line, dialog and VoiceOver text from the set")
     func wording() {
         let formatter = UpNowFormatter(locale: Locale(identifier: "en_US"))
-        let set = MoonEvent(date: Self.date(23, 6, 42), azimuth: 304)
+        let set = MoonEvent(date: Self.date(23, 6, 42), azimuth: 298)
 
         let lastNight = formatter.lastNight(set: set, in: Self.losAngelesZone)
 
@@ -87,6 +87,21 @@ struct LastNightMoonTests {
         #expect(lastNight?.lineText.hasPrefix("Last night's moon still up. Sets at 6:4") == true)
         // Up now is about today's own trip, which hasn't risen yet.
         #expect(viewModel.compass.upNow?.isUp == false)
+    }
+
+    @Test("No rise of its own today: a countdown, never \"Set for today\" over the LIVE line")
+    func noRiseToday() {
+        let formatter = UpNowFormatter(locale: Locale(identifier: "en_US"))
+
+        let upNow = formatter.down(
+            nextRise: Self.date(24, 0, 20),
+            lastNightsMoonIsUp: true,
+            at: Self.date(23, 7, 53),
+            in: Self.losAngelesZone
+        )
+
+        #expect(upNow.title == UpNowFormatter.notUpYetTitle)
+        #expect(upNow.detail == "in 16h 27m")
     }
 
     @Test("The dialog shows once that day")

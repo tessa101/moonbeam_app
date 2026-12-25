@@ -5,6 +5,11 @@
 
 ---
 
+### 2026-12-24 · Card: a countdown, not "Set for today", while last night's moon is up
+- **Decision:** on a day with no moonrise of its own, today's card says "Not up yet · in 16h 27m" while last night's
+  moon is still up (DAY-TRIP.md §4e). After that moon sets it's "Set for today · Back late tonight" as before.
+- **Why:** it read "Set for today" right above "LIVE Last night's moon still up". Not yet confirmed by Tessa.
+
 ### 2026-12-24 · Card: weekday labels, and a slide to last night's card (Tessa)
 - **Decision:** "↓ Sets Fri" in place of "↓ Sets tomorrow", "↑ Rose" in place of "↑ Rose yesterday", so every column's
   label is one line. Going to last night's card slides today's off to the right and last night's in from the left

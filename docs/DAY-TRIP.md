@@ -129,3 +129,13 @@ From Tessa's screenshots and recording at 6:13 AM on Dec 24. Supersedes "↓ Set
   night's card keeps the LIVE line's height. Reduce Motion: a fade, no slide.
 - ‹ and › still change the day in place.
 - Open: the date in the sentence changes at once, while the card is off screen.
+
+## 4e. First build and test on the Mac (2026-12-24)
+
+- Built with Xcode 27.2; full suite run. Tests that still expected last night's moon in today's columns now expect the
+  LIVE line.
+- **Fixed:** a day with no rise of its own (Oct 3, 2026) read "Set for today · Back late tonight" above "Last night's
+  moon still up". It now counts down, "Not up yet · in 16h 27m", until that moon sets.
+- **Card heights (§4d):** compared for each October morning with last night's moon up. iPhone 17: equal, except 4.5 pt
+  on the no-rise day. SE width: up to 19 pt on a few days, where a column wraps, so the compass can still shift there.
+- **See it any time:** launch a Debug build with `-screenState lastNight` (Irvine, Dec 23, 12:30 AM).

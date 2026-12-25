@@ -35,10 +35,10 @@ struct MoonCardEdgeCaseTests {
         let table = try #require(model.moonTable)
         switch scenario {
         case .lastNight:
-            guard case let .up(_, _, pass) = model.compass.upNow?.state else {
-                Issue.record("Expected an active pass"); return
-            }
-            #expect(pass?.riseContext == "last night")
+            // Today's card keeps today's own trip; last night's moon is
+            // only the LIVE line (DAY-TRIP.md §4c).
+            #expect(model.compass.lastNightMoon != nil)
+            #expect(model.compass.upNow?.isUp == false)
         case .missingRise:
             guard case let .missing(text, next) = table.rise.detail else {
                 Issue.record("Expected a missing rise"); return

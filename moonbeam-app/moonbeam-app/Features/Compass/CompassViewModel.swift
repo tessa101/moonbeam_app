@@ -988,7 +988,12 @@ final class CompassViewModel {
                 if nextRise.map({ moment > $0.date.addingTimeInterval(Self.passLookupDelayAfterRise) }) ?? true {
                     nextRise = moonService.nextMoonrise(for: place, after: moment)
                 }
-                newUpNow = upNowFormatter.down(nextRise: nextRise?.date, at: moment, in: place.timeZone)
+                newUpNow = upNowFormatter.down(
+                    nextRise: nextRise?.date,
+                    lastNightsMoonIsUp: lastNightPass != nil,
+                    at: moment,
+                    in: place.timeZone
+                )
             } else {
                 nextRise = nil
             }

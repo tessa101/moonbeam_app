@@ -86,9 +86,19 @@ nonisolated struct UpNowFormatter {
     /// `lateTonightCutoffHour` tomorrow, otherwise "Rises tomorrow, 9:41 AM",
     /// or "Rises Sun 9:41 AM" further out.
     ///
-    /// - Parameter nextRise: the next moonrise after `now`; `nil` leaves the
-    ///   right side empty.
-    func down(nextRise: Date?, at now: Date, in timeZone: TimeZone) -> UpNow {
+    /// - Parameters:
+    ///   - nextRise: the next moonrise after `now`; `nil` leaves the right
+    ///     side empty.
+    ///   - lastNightsMoonIsUp: today's card while last night's moon is still
+    ///     up. Always the countdown then, even when today has no rise of its
+    ///     own: "Set for today" would contradict the LIVE line below it
+    ///     (DAY-TRIP.md §4e).
+    func down(
+        nextRise: Date?,
+        lastNightsMoonIsUp: Bool = false,
+        at now: Date,
+        in timeZone: TimeZone
+    ) -> UpNow {
         guard let nextRise else {
             return UpNow(
                 state: .setForToday(nextRise: nil),
@@ -98,7 +108,7 @@ nonisolated struct UpNowFormatter {
         }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        if calendar.isDate(nextRise, inSameDayAs: now) {
+        if lastNightsMoonIsUp || calendar.isDate(nextRise, inSameDayAs: now) {
             let countdown = Self.countdown(until: nextRise, from: now)
             return UpNow(
                 state: .notUpYet(countdown: countdown.shown),

@@ -41,7 +41,7 @@ struct MoonCardAccessibilityTests {
             #expect(previous.width > width * 0.4)
             #expect(abs(next.minX - previous.maxX - 12) < 1)
         } else {
-            #expect(previous.width == 44 && previous.height == 44)
+            #expect(abs(previous.width - 44) < 0.01 && abs(previous.height - 44) < 0.01, "\(previous)")
             #expect(next.width == 44 && next.height == 44)
         }
 

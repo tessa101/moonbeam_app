@@ -22,6 +22,10 @@ struct DebugScreenState: View {
 
     enum Kind: String, CaseIterable {
         case moonUp, lockedOnMoon, lockedOnRise, lockedOnSet, moonDown, moonSetForToday, otherDate
+        /// After midnight with last night's moon still up (DAY-TRIP.md §4b):
+        /// the real engine's Irvine at 12:30 AM on Wed, Dec 23, 2026, so the
+        /// dialog, LIVE line and slide show without waiting for midnight.
+        case lastNight
         case preciseOff, lowAccuracy, aha, nearby, locationOff, far, noMoonrise
         /// "Waning Crescent · 29% lit": the widest phase line, moon up.
         case longPhaseName
@@ -191,10 +195,10 @@ struct DebugScreenState: View {
             timeZone: zone
         )
 
-        private static func time(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        private static func time(_ day: Int, _ hour: Int, _ minute: Int, month: Int = 10) -> Date {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = zone
-            return calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute)) ?? .now
+            return calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute)) ?? .now
         }
 
         init(_ state: Kind) {
@@ -209,6 +213,8 @@ struct DebugScreenState: View {
             self.here = here
             let now = if state == .noMoonrise {
                 Self.time(3, 7, 53)
+            } else if state == .lastNight {
+                Self.time(23, 0, 30, month: 12)
             } else if state == .moonSetForToday {
                 Self.time(2, 19, 0)
             } else {
@@ -242,7 +248,7 @@ struct DebugScreenState: View {
             }
 
             let moonService: any MoonService
-            if state == .noMoonrise {
+            if state == .noMoonrise || state == .lastNight {
                 moonService = AstronomyEngineMoonService()
             } else {
                 let moon = Self.fakeMoon(

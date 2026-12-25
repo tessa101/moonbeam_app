@@ -22,6 +22,11 @@ struct MoonCardHeightTests {
     nonisolated private static let iPhone17CardWidth: CGFloat = 362
     nonisolated private static let se3CardWidth: CGFloat = 335
 
+    /// Sat, Oct 3, 2026: no moonrise in Irvine.
+    private static let noRiseDay = 3
+    /// About a line of the card's detail text, with its spacing.
+    private static let oneTextLine: CGFloat = 20
+
     private static let zone = Place.irvine.timeZone
 
     private static func time(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
@@ -33,6 +38,8 @@ struct MoonCardHeightTests {
 
     /// The design's sky (as `MoonCard`'s previews): Irvine, detected, 7:53 AM
     /// on Fri, Oct 2; moonrise 11:10 PM, moonset 1:28 PM; the moon at 266°.
+    /// Up means today's own moon, which rose at 12:20 AM: last night's would
+    /// be the LIVE line instead (DAY-TRIP.md §4c).
     private static func makeViewModel(isMoonUp: Bool) -> LocationViewModel {
         let now = time(2, 7, 53)
         let here = Place(
@@ -43,14 +50,15 @@ struct MoonCardHeightTests {
             timeZone: zone,
             isCurrentLocation: true
         )
+        let rise = isMoonUp ? time(2, 0, 20) : time(2, 23, 10)
         let moon = FakeMoonService(
-            rise: MoonEvent(date: time(2, 23, 10), azimuth: 57),
+            rise: MoonEvent(date: rise, azimuth: 57),
             set: MoonEvent(date: time(2, 13, 28), azimuth: 304),
             phaseAngle: 270,
             illumination: 0.53,
             position: MoonPosition(azimuth: 266, altitude: 23, isUp: isMoonUp),
             pass: MoonPass(
-                rise: MoonEvent(date: time(1, 22, 6), azimuth: 56),
+                rise: MoonEvent(date: time(2, 0, 20), azimuth: 56),
                 set: MoonEvent(date: time(2, 13, 28), azimuth: 304),
                 path: [56, 304]
             )
@@ -73,7 +81,12 @@ struct MoonCardHeightTests {
         try render(makeViewModel(isMoonUp: isMoonUp), width: width, size: size)
     }
 
-    private static func render(_ viewModel: LocationViewModel, width: CGFloat, size: DynamicTypeSize) throws -> CGFloat {
+    private static func render(
+        _ viewModel: LocationViewModel,
+        width: CGFloat,
+        size: DynamicTypeSize,
+        scale: CGFloat = 1
+    ) throws -> CGFloat {
         let table = try #require(viewModel.moonTable)
         let renderer = ImageRenderer(
             content: MoonCard(viewModel: viewModel, table: table)
@@ -81,6 +94,7 @@ struct MoonCardHeightTests {
                 .frame(width: width)
         )
         renderer.proposedSize = ProposedViewSize(width: width, height: nil)
+        renderer.scale = scale
         let image = try #require(renderer.uiImage)
         return image.size.height
     }
@@ -164,9 +178,12 @@ struct MoonCardHeightTests {
             }
         }
 
+        // Yesterday's card runs live while its moon is still up, as here, so
+        // it matches today's height, not the other dates' (DAY-TRIP.md §4d).
         let todayIndex = 30
+        let liveIndices = [todayIndex - 1, todayIndex]
         let otherHeights = heights.enumerated().compactMap { index, height in
-            index == todayIndex ? nil : height
+            liveIndices.contains(index) ? nil : height
         }
         let expected = try #require(otherHeights.first)
         #expect(otherHeights.allSatisfy { abs($0 - expected) < 0.01 })
@@ -174,7 +191,41 @@ struct MoonCardHeightTests {
         // not match the historical reserved two-column height.
     }
 
-    @Test("Sat, Oct 3 really has no moonrise and the moon up; Fri, Oct 2 has both")
+    /// DAY-TRIP.md §4d: the compass stays put when the card slides from
+    /// today's to last night's.
+    @Test("Today's card with the LIVE line and last night's live card are the same height", arguments: [
+        iPhone17CardWidth,
+        se3CardWidth,
+    ])
+    func lastNightCardKeepsHeight(width: CGFloat) throws {
+        // At a phone's scale: at 1x, whole-point rounding wraps text that
+        // fits on a real screen.
+        let phoneScale: CGFloat = 2
+        var comparedDays = 0
+        for day in 1...31 {
+            let viewModel = Self.realEngineViewModel(day: day)
+            guard viewModel.compass.lastNightMoon != nil else { continue }
+            let today = try Self.render(viewModel, width: width, size: .large, scale: phoneScale)
+
+            viewModel.previousDay()
+            #expect(viewModel.compass.upNow?.isUp == true)
+            let lastNight = try Self.render(viewModel, width: width, size: .large, scale: phoneScale)
+
+            // Exact on the iPhone 17 but for the day with no rise of its own.
+            // There, and where the SE's narrow columns wrap, the cards may
+            // differ by up to a line (DAY-TRIP.md §4e).
+            let hasOwnRise = day != Self.noRiseDay
+            if width == Self.iPhone17CardWidth, hasOwnRise {
+                #expect(today == lastNight, "Oct \(day)")
+            } else {
+                #expect(abs(today - lastNight) < Self.oneTextLine, "Oct \(day)")
+            }
+            comparedDays += 1
+        }
+        #expect(comparedDays > 1)
+    }
+
+    @Test("Sat, Oct 3 really has no moonrise; both days have last night's moon still up")
     func realEngineFixture() throws {
         let noRise = try #require(Self.realEngineViewModel(day: 3).moonTable)
         let normal = try #require(Self.realEngineViewModel(day: 2).moonTable)
@@ -187,8 +238,8 @@ struct MoonCardHeightTests {
             Issue.record("Expected a moonrise on Fri, Oct 2")
             return
         }
-        #expect(Self.realEngineViewModel(day: 3).compass.upNow?.isUp == true)
-        #expect(Self.realEngineViewModel(day: 2).compass.upNow?.isUp == true)
+        #expect(Self.realEngineViewModel(day: 3).compass.lastNightMoon != nil)
+        #expect(Self.realEngineViewModel(day: 2).compass.lastNightMoon != nil)
     }
 
     @Test("The setup really is up vs down, today with the compass")

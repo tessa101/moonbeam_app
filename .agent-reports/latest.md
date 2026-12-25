@@ -1,3 +1,15 @@
+# Last night's moon: built and tested on the Mac (2026-12-24)
+
+Done: merged `claude/relaxed-johnson-azxkl1`; it compiles and all 1,078 tests pass. Updated tests that expected last
+night's moon in today's columns. Fixed "Set for today" above the LIVE line on a no-moonrise day. Checked the dialog,
+LIVE line and last night's card in the simulator (`-screenState lastNight`).
+
+Next (Tessa): on the phone after midnight, watch the slide; try Reduce Motion.
+
+Blocked: nothing. Known: on SE-width phones the compass can still shift by up to a line on a few days (DAY-TRIP.md §4e).
+
+---
+
 # Card: one-line labels and a slide to last night's card (2026-12-25)
 
 Done: merged `claude/youthful-darwin-8q98xy` (the build on Tessa's phone) into this branch. "↓ Sets Fri" and "↑ Rose"

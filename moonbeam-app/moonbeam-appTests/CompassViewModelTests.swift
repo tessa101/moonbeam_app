@@ -784,7 +784,7 @@ struct CompassViewModelTests {
         await waitUntil { harness.viewModel.lockedKind == .moonrise }
 
         #expect(harness.viewModel.lockedKind == .moonrise)
-        #expect(!harness.viewModel.targets.contains(where: \.hasPassed))
+        #expect(!harness.viewModel.targets.contains { $0.hasPassed })
         harness.sleeper.cancelAll()
     }
 
