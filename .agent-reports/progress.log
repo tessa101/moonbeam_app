@@ -696,5 +696,42 @@
 17:32 5.17 archive: step 1-2 done, version 1.0 (11) committed; step 3 archive (generic iOS, Release)
 17:33 5.17 archive: step 3 ARCHIVE SUCCEEDED; step 4 inspection
 17:34 5.17 archive: step 4 inspection clean (1.0/11/bundle OK, Apple Development signed, 0/23 names in exe+dSYM); latest.md updated; done
+2026-11-24 21:28 6.1 map: started; planning spec docs/MAP.md (docs only, no build possible in cloud session)
+21:29 6.0 map spec: MAP.md, PRODUCT, DECISIONS, STATUS, latest.md written; committing 1/1
+22:55 6.0 map spec: Tessa's answers recorded (entry = rise/set cells, 30 km, satellite default); committing
+22:55 6.1a bearing line: code + tests written, NOT built (no Xcode here); committing
+23:05 6.1a: Tessa ran BearingLineTests on Mac, pass; docs updated
+23:10 6.1b/c map: view model, sheet, cell taps and tests written, NOT built (no Xcode here); committing 2 commits
+23:10 6.1c map sheet + cell taps committed; awaiting Tessa's build
+23:16 6.1c: Tessa reports build failed on phone (errors not yet seen); pushed defensive fixes, waiting for error text
+23:32 6.1d-e map feedback: follow default, in-map switch, tags, lock+haptic, turn hints written, NOT built; committing
+23:48 6.1d-e: Tessa reports build fails on phone; fixed suspected tag() name clash and traits ternary, pushed; awaiting error text if still failing
+23:49 6.1d-e: Tessa's error: Map has no member (annotationTitles is a MapContent modifier); moved onto Annotation; pushed
+23:52 6.1d-e: builds and runs on Tessa's phone; status/report updated
+23:56 6.2 3D: started
+23:56 6.2 3D: style + tilt + pitch control written, NOT built; committing
+23:57 6.3 look along: written, NOT built; committing; 6.2+6.3 pushed, stopping for phone check
+00:02 6.3b: Tessa: look-along too high, wants to drag the stand point; starting
+00:03 6.3b: drag-to-move look-along, 250 m, eye-height note written, NOT built; committing
+00:10 6.1f turn/lock at any spot: written, NOT built; committing
+00:14 6.1f: Tessa: froze in 3D, can't get out; fixing (throttle heading, no camera turn during gestures, camera state off the render path)
+00:15 6.1g freeze fix written, NOT built; committing
+00:20 6.1h map buttons moved to a floating column, NOT built; committing
+00:24 6.1i: Tessa: follow me not on by default; 3D needs binoculars hint; fixing
+00:24 6.1i: follow default guard + 3D auto look-along + hint, NOT built; committing
+05:18 TestFlight 1.0 (12) prep: build 12, notes written; committing
+00:56 version 1.1 (12) set for the map build; committing
+01:26 1.1 (12): Tessa's full suite shows only known failures; recorded
+2026-12-12 03:40 day-card edge cases (from Tessa's other chat): started, reading code
+03:43 day-card 1/3: tonight vs tomorrow wording, footnote no longer repeats the next rise; NOT built; committing
+03:46 day-card 2/3: set column = trip's set (Sets tomorrow), compass follows, phase header; issue 3 planned in DAY-TRIP.md; NOT built; committing
+06:43 day-card design: canvas mockups + Tessa's comment decisions recorded in DAY-TRIP.md §4a; committing
+03:44 set labels: tomorrow only on today, weekday otherwise, live Sets tomorrow; NOT built; committing
+03:55 design: after-midnight sheet prototype (12) on the canvas; DAY-TRIP §4b
+03:58 design: sheet once per day after midnight, then LIVE row (Tessa); canvas 12 updated
+04:06 design: LIVE line replaces card footnote; canvas 12b/12c added
+04:25 design: after-midnight prompt is a centred dialog; LIVE line always in the card
+2026-12-23 04:45 live build 1-3 (today's own trip after midnight, LIVE line + once-a-day dialog, yesterday live): started
+04:50 after-midnight build written (compass live/trip split, LIVE line, dialog, yesterday live, tests); not compiled here
 2026-12-23 17:58 UTC passed moonrise lock: code, tests and docs written; NOT built or tested (no Xcode in cloud session); committing
 2026-12-25 03:36 UTC lock margin: code, tests and docs written; NOT built or tested (no Xcode in cloud session); committing

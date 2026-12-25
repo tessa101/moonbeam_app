@@ -12,7 +12,7 @@ nonisolated struct MoonVoiceTests {
         return calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour)) ?? .distantPast
     }
     func message(altitude: Double = 31, up: Bool = true, missingRise: Bool = false, missingSet: Bool = false,
-                 phase: MoonPhase? = nil, rise: Date? = nil, pass: MoonPass? = nil, nextSet: Date? = nil) -> String {
+                 phase: MoonPhase? = nil, rise: Date? = nil, pass: MoonPass? = nil, nextSet: Date? = nil) -> String? {
         let day = MoonDay(place: .irvine,
             rise: missingRise ? nil : MoonEvent(date: Self.date(12, 9), azimuth: 115),
             set: missingSet ? nil : MoonEvent(date: Self.date(12, 19), azimuth: 243),
@@ -30,26 +30,30 @@ nonisolated struct MoonVoiceTests {
     func bands(altitude: Double, expected: String) { #expect(message(altitude: altitude) == expected) }
 
     @Test func nextRiseAndMidnight() {
-        #expect(message(up: false, rise: Self.date(12, 21)).contains("Look east."))
-        #expect(message(up: false, rise: Self.date(13, 0)).hasPrefix("Rises after midnight at"))
+        #expect(message(up: false, rise: Self.date(12, 21))?.contains("Look east.") == true)
+        // After today Up now already gives the next rise; the footnote
+        // doesn't repeat it (Tessa, 2026-12-12).
+        #expect(message(up: false, rise: Self.date(13, 0)) == nil)
         #expect(message(up: false, rise: Self.date(12).addingTimeInterval(30)) == "Rising now. Look east.")
-        #expect(message(up: false, rise: Self.date(15)) == "No moonrise today.")
+        #expect(message(up: false, rise: Self.date(15)) == nil)
     }
     @Test func missingEventsAndPriority() {
         let pass = MoonPass(rise: MoonEvent(date: Self.date(11, 22), azimuth: 90),
             set: MoonEvent(date: Self.date(12, 14), azimuth: 270), path: [90, 270])
-        #expect(message(missingRise: true, phase: .new, pass: pass).hasPrefix("Rose last night. Sets today at"))
-        #expect(message(missingRise: true) == "No moonrise today.")
-        #expect(message(missingSet: true) == "No moonset today.")
+        #expect(message(missingRise: true, phase: .new, pass: pass)?.hasPrefix("Rose last night. Sets today at") == true)
+        // No "No moonrise/moonset today" any more: the usual copy follows.
+        #expect(message(missingRise: true) == "Partway up the sky. Look south.")
+        #expect(message(missingSet: true) == "Partway up the sky. Look south.")
+        #expect(message(up: false, missingSet: true, nextSet: Self.date(13, 1)) == "Sets tomorrow at 1:00\u{202F}AM.")
         let latePass = MoonPass(rise: pass.rise, set: MoonEvent(date: Self.date(13, 1), azimuth: 270), path: [90,270])
-        #expect(message(missingSet: true, pass: latePass).hasPrefix("Stays up past midnight."))
-        #expect(message(up: false, missingSet: true, rise: Self.date(12, 15), nextSet: Self.date(13, 1)).contains("until after midnight."))
-        #expect(message(up: false, phase: .full, rise: Self.date(13, 0)).hasPrefix("Rises after midnight"))
+        #expect(message(missingSet: true, pass: latePass)?.hasPrefix("Stays up past midnight.") == true)
+        #expect(message(up: false, missingSet: true, rise: Self.date(12, 15), nextSet: Self.date(13, 1))?.contains("until after midnight.") == true)
+        #expect(message(up: false, phase: .full, rise: Self.date(13, 0)) == "Full moon today.")
     }
     @Test func phaseCopy() {
         #expect(message(phase: .new) == "New moon. Close to the sun, hard to spot.")
         #expect(message(phase: .full) == "Full moon. A bright night for moonwatching.")
-        #expect(message(up: false, phase: .full, rise: Self.date(12, 18)).hasPrefix("Full moon. Up at"))
+        #expect(message(up: false, phase: .full, rise: Self.date(12, 18))?.hasPrefix("Full moon. Up at") == true)
     }
     @Test func exactPhaseIsOneLocalDay() {
         let service = AstronomyEngineMoonService()

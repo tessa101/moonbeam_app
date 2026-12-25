@@ -50,7 +50,8 @@ held in a `var` and passed with `&`.
 These must match USNO or the tests will drift.
 
 - **Rise/set definition:** moment the moon's *upper edge* crosses the horizon, with standard atmospheric refraction (Astronomy Engine default, same as USNO).
-- **Search window:** local midnight → next local midnight in the **city's** time zone.
+- **Search window:** local midnight → next local midnight in the **city's** time zone. The card then shows the
+  day's *trip* (PRODUCT FR6): that window's rise and the first set after it, which may be the next morning.
 - **Elevation:** 0 m by default (**TBD:** use elevation if it's cheap to get).
 - **Azimuth:** degrees clockwise from true north (not magnetic).
 - **Compass:** 16-point (N, NNE, NE … NNW), each sector 22.5° wide, centered on its heading.

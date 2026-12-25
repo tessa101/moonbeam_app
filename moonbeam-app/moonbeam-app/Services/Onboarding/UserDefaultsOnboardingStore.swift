@@ -14,6 +14,7 @@ final class UserDefaultsOnboardingStore: OnboardingStore {
     private static let firstFindPassKey = "hasSeenFirstFindPass"
     private static let locationPromptDismissedKey = "locationPromptDismissed"
     private static let endedOnNoCityKey = "onboardingEndedOnNoCity"
+    private static let lastNightPromptDayKey = "lastNightPromptDay"
 
     // MARK: - State
 
@@ -51,6 +52,12 @@ final class UserDefaultsOnboardingStore: OnboardingStore {
         set { defaults.set(newValue, forKey: Self.endedOnNoCityKey) }
     }
 
+    /// Absent reads as `nil`: the dialog hasn't shown yet.
+    var lastNightPromptDay: String? {
+        get { defaults.string(forKey: Self.lastNightPromptDayKey) }
+        set { defaults.set(newValue, forKey: Self.lastNightPromptDayKey) }
+    }
+
     // MARK: - DEBUG reset (DESIGN-1.1.md §5)
 
     #if DEBUG
@@ -66,6 +73,7 @@ final class UserDefaultsOnboardingStore: OnboardingStore {
         hasSeenFirstFindPass = false
         locationPromptDismissed = false
         endedOnNoCity = false
+        lastNightPromptDay = nil
     }
     #endif
 }

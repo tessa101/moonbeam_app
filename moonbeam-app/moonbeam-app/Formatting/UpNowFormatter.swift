@@ -27,6 +27,11 @@ nonisolated struct UpNowFormatter {
 
     private static let secondsPerMinute: TimeInterval = 60
 
+    /// A rise after midnight earlier than this hour reads as "late
+    /// tonight"; later, it's tomorrow's (Tessa, 2026-12-12: a 9:41 AM rise
+    /// was called "Back late tonight").
+    static let lateTonightCutoffHour = 5
+
     // MARK: - Configuration
 
     private let times: MoonTableFormatter
@@ -54,10 +59,13 @@ nonisolated struct UpNowFormatter {
                 riseTime: times.timeText(pass.rise.date, in: timeZone),
                 setTime: times.timeText(pass.set.date, in: timeZone),
                 riseContext: Self.isPreviousDay(pass.rise.date, relativeTo: now, in: timeZone) ? "last night" : nil,
+                setContext: Self.isNextDay(pass.set.date, relativeTo: now, in: timeZone) ? MoonTableFormatter.tomorrowContext : nil,
                 riseDirection: compass.bearing(for: pass.rise.azimuth),
                 setDirection: compass.bearing(for: pass.set.azimuth),
                 riseAccessibilityLabel: Self.riseAccessibilityLabel(pass.rise.date, relativeTo: now, times: times, in: timeZone),
-                setAccessibilityLabel: "Moonset, \(times.time(pass.set.date, in: timeZone))."
+                setAccessibilityLabel: Self.isNextDay(pass.set.date, relativeTo: now, in: timeZone)
+                    ? "Moonset, tomorrow, \(times.time(pass.set.date, in: timeZone))."
+                    : "Moonset, \(times.time(pass.set.date, in: timeZone))."
             )
         }
         return UpNow(
@@ -73,8 +81,10 @@ nonisolated struct UpNowFormatter {
 
     // MARK: - Moon down
 
-    /// A minute-updated countdown before today's rise, or the confirmed
-    /// late-tonight return wording after today's set.
+    /// A minute-updated countdown before today's rise; after today's set,
+    /// the next rise: "Back late tonight, 12:20 AM" only before
+    /// `lateTonightCutoffHour` tomorrow, otherwise "Rises tomorrow, 9:41 AM",
+    /// or "Rises Sun 9:41 AM" further out.
     ///
     /// - Parameter nextRise: the next moonrise after `now`; `nil` leaves the
     ///   right side empty.
@@ -97,11 +107,41 @@ nonisolated struct UpNowFormatter {
             )
         }
         let time = times.time(nextRise, in: timeZone)
-        let shown = "Back late tonight, \(time)"
+        let isTomorrow = calendar.date(byAdding: .day, value: 1, to: now)
+            .map { calendar.isDate(nextRise, inSameDayAs: $0) } ?? false
+        let shown: String
+        let spoken: String
+        if isTomorrow, calendar.component(.hour, from: nextRise) < Self.lateTonightCutoffHour {
+            shown = "Back late tonight, \(time)"
+            spoken = "Back late tonight at \(time)."
+        } else if isTomorrow {
+            shown = "Rises tomorrow, \(time)"
+            spoken = "Rises tomorrow at \(time)."
+        } else {
+            let next = times.nextEventText(nextRise, in: timeZone)
+            shown = "Rises \(next.shown)"
+            spoken = "Rises \(next.spoken)."
+        }
         return UpNow(
             state: .setForToday(nextRise: shown),
             title: Self.setForTodayTitle,
-            accessibilityLabel: "Moon set for today. Back late tonight at \(time)."
+            accessibilityLabel: "Moon set for today. \(spoken)"
+        )
+    }
+
+    // MARK: - Last night's moon (DAY-TRIP.md §4b)
+
+    /// The card's LIVE line and the dialog's text for the previous day's
+    /// moon, still up after midnight, from its set.
+    func lastNight(set: MoonEvent, in timeZone: TimeZone) -> LastNightMoon {
+        let time = times.time(set.date, in: timeZone)
+        let direction = compass.abbreviation(for: set.azimuth)
+        let spokenDirection = compass.spokenName(for: set.azimuth)
+        return LastNightMoon(
+            setDate: set.date,
+            lineText: "Last night's moon still up. Sets at \(time).",
+            dialogBody: "It sets at \(time) today, in the \(direction).",
+            accessibilityLabel: "Live. Last night's moon is still up. It sets at \(time), in the \(spokenDirection). Shows last night's card."
         )
     }
 
@@ -132,6 +172,13 @@ nonisolated struct UpNowFormatter {
         calendar.timeZone = timeZone
         guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return false }
         return calendar.isDate(date, inSameDayAs: yesterday)
+    }
+
+    private static func isNextDay(_ date: Date, relativeTo now: Date, in timeZone: TimeZone) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) else { return false }
+        return calendar.isDate(date, inSameDayAs: tomorrow)
     }
 
     private static func riseAccessibilityLabel(

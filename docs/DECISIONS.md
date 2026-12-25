@@ -1899,3 +1899,91 @@ From a recording of Got it → noCity (0.23 s of pure black, then an empty beat,
 ## 2026-10-17: Test doubles are DEBUG-only (Step 5.16, Tessa)
 - The Fake*Service and InMemory*Store types (connectivity, heading, location, place search, moon, place store, onboarding store) are wrapped in `#if DEBUG`, and so are the previews that use them. They no longer ship in Release; `strings -a -n 1` and `nm` confirm none of them are in the Release binary.
 - `LocationViewModel` and `CompassViewModel` no longer default `onboardingStore` or `connectivity` to a double. Production and preview code must pass every service explicitly. The test target's `TestDependencyDefaults.swift` restores the old defaults for tests only.
+
+## 2026-11-24: Map feature planned; flat map first, then 3D, tried in sequence (Tessa)
+- New feature: a map sheet showing the selected day's rise and set bearings from a "stand here" pin, so you can see what lies in that direction and try other spots. Spec: MAP.md. Steps: 6.1 flat map with follow-me heading, 6.2 3D toggle (realistic elevation), 6.3 "look along the line" camera, each checked on the phone before the next.
+- Key simplification: within a city the bearing doesn't change as you move, so the map only draws the existing bearing from the pin. No new astronomy, no change to MoonDay, MoonEvent or MoonService.
+- The map is the one online feature besides geocoding (NFR3 updated): tiles need the network. Offline it says so and still gives the bearing as text. Map tiles come from Apple, like the geocoder; no new dependency, permission or privacy-manifest entry.
+- Parked: real terrain-obstruction maths (needs third-party elevation data, a dependency and a network service; conflicts with NFR5), Look Around (likely can't be aimed), and AR. The moon's-climb ticks are the likely next step after 6.3.
+- Considered: a draggable pin (a fixed centre pin with the map panning under it is simpler and one-handed); opening the map from the lock pill only (it only shows while pointing at a target).
+
+## 2026-11-24: Map entry, line length and default style (Tessa)
+- Entry: tapping the card's Moonrise or Moonset area opens the map, with that event's line emphasised. Other entry points can come later.
+- Bearing lines 30 km long, tuned on the phone.
+- Map opens in satellite (hybrid, with labels); a switch offers Explore (standard map), and 3D once step 6.2 lands.
+- Considered: a Map button in the compass block, and the lock pill (only visible while pointing at a target).
+
+## 2026-11-24: Map 6.1 as built
+- The rise/set cells open the map with a tap gesture plus a VoiceOver button trait, hint and action, not a `Button`, so the cells' layout and look are untouched.
+- Times and bearings go in a legend card at the bottom of the sheet, not labels at the lines' far ends: at the 6 km starting view the ends (30 km away) are off screen.
+- The pin is the camera's centre, an overlay that ignores touches. The camera stays view state (MapKit's); the model only hears where the centre is.
+- While the moon is up, the map uses the current pass's rise and set, as the card does ("↑ Rose"). `CompassViewModel.currentPass` exposes it read-only.
+
+## 2026-11-24: Map feedback after 6.1c (Tessa, on the phone)
+- Follow me is on by default whenever location is allowed; the top-left arrow alone wasn't obvious. Undone once if you're over 50 km from the place, so browsing another city still opens on that city.
+- Lock while the map turns with the phone, with the compass's rules and haptic: the line and its tag turn amber. To keep amber meaning "locked", as on the compass and card, the selected line is now light (cream) and the other faint; before, the tapped line was amber.
+- A Moonrise / Moonset switch inside the map: the legend cells (and the line tags) select a line. Each legend cell shows which way to turn ("Turn 23° right", "Facing it").
+- The moon's path at times other than rise and set is parked as a larger step (MAP.md §8).
+
+## 2026-11-24: Map 3D (6.2) and look along the line (6.3) as built
+- 3D is the third option in the style switch: satellite imagery over real terrain (`.hybrid(elevation: .realistic)`), tilted to 60° on switching, with MapKit's pitch control. Standard-map 3D is the fallback if satellite reads badly.
+- "Look along the line" only in 3D: the camera stands behind the pin facing the selected bearing at 80° tilt, 600 m from the point it looks at. The pin freezes meanwhile, because the camera's centre is out on the line. MapKit clamps tilt, so this is an elevated view, not eye level; to be judged on the phone.
+
+## 2026-11-25: Look along: drag to move, closer camera, honest height (Tessa, on the phone)
+- While looking along, the pin is the ground under the camera's eye (centre moved back by distance × sin(pitch) against the heading), so panning moves where you stand, as dragging the pin did in the flat map.
+- Camera distance 600 → 250 m: MapKit clamps tilt less close in, so the eye sits lower.
+- The legend states the eye height from the tilt MapKit actually gave, in the locale's road units, so the view isn't mistaken for eye level. True eye level stays parked (Look Around, AR; MAP.md §8).
+
+## 2026-11-25: Turn and lock at any spot on the map (Tessa)
+- Ask: drag the pin or tap a spot, and keep turning and locking as at your own location. MapKit only turns the map with the phone around your location, so the map now reads the phone's heading itself, from the same `HeadingService` as the compass.
+- One heading session at a time, so the compass pauses while the map sheet is open (`CompassViewModel.setCoveredByMap`) and resumes on dismiss. Considered: reading the compass's heading (it stops whenever the compass is off screen or hidden for a searched city).
+- The lock now uses the phone's heading, not the camera's, with the compass's low-accuracy rule. Away from your location the camera turns in 2° steps, to avoid shivering and fighting a drag.
+- Watch on the phone: whether the compass's entrance replays after closing the map (a new heading session begins it), and whether turning fights a drag.
+
+## 2026-11-25: Map froze in 3D after 6.1f (Tessa); made the turning lighter
+- Likely cause: every heading reading (many a second) republished `heading` and every camera frame wrote `@State`, so the whole sheet and the map's content rebuilt continuously, and the camera was re-set mid-gesture. With 3D's realistic terrain that saturated the main thread.
+- Fix: `heading` republishes only when its whole degree changes (the lock still sees every reading); the camera's last state lives in an unobserved tracker, not `@State`; the map turns only after the camera has been still for 300 ms, never mid-gesture, without animation, and not when already facing; the turn step is 3° (was 2°).
+- Not reproduced here (no Xcode). If it recurs, turning off "turns with the phone" in 3D is the fallback.
+
+## 2026-11-25: Map buttons move off the top bar (Tessa)
+- With binoculars, Follow me, turn-with-phone, the three-way style switch and Done, the sheet's top bar overlapped itself. The bar now holds only the style switch and Done; the three map buttons are a column of 44 pt round glass buttons at the map's top-leading edge, clear of MapKit's compass and 2D/3D controls on the trailing edge. A button that's on is outlined and tinted amber.
+
+## 2026-11-25: Follow me default and the way into look along (Tessa)
+- Follow me wasn't on when the map opened. Likely cause: the far-from-place check judged MapKit's zoomed-out opening camera (centred far from anywhere) before it had found you, sent the map back to the place and ended following. The check now only trusts cameras under 20 km from the ground. Not confirmed here; if it persists, look next at MapKit replacing the `.userLocation` position with its fallback.
+- 3D: the binoculars weren't obvious. Switching to 3D now goes straight to looking along the selected line; the binoculars button then toggles the 3D overview, where a note says "Tap the binoculars to look along the moonrise line".
+
+## 2026-11-26: The map ships as version 1.1 (Tessa)
+- 1.0 is live in the App Store, so the map build is 1.1 (12): App Store Connect takes no more 1.0 builds, and a new feature is a minor version. Considered: 1.0.12 (reads as twelve bug-fix releases and mixes in the build number).
+- Build numbers keep counting up across versions (…11, 12, 13), never reset. Patch versions (1.1.1) are for fix-only releases.
+
+## 2026-12-12: A day owns the trip that rises on it (Tessa, from Irvine testing)
+- Rule: a day's card shows its rise and the set after it, even the next morning ("↓ Sets tomorrow"); never this morning's set from the trip before; no "no moonrise" state (PRODUCT FR6, DAY-TRIP.md).
+- "Tonight" only for a rise before 5 AM (`lateTonightCutoffHour`); later it's "Rises tomorrow". The footnote no longer repeats the next rise Up now already gives.
+- A principal phase on the day names the header ("Full Moon · 99% lit") so it matches the footnote; the percentage stays tonight's midnight's.
+- Built without changing `MoonDay` or `MoonService`: the table finds the trip's set from the next day's `MoonDay` (looked up only when the day's set doesn't follow its rise), and the compass takes it through `CompassContext.tripSet`. Considered: redefining `MoonDay.set` as the trip's set (a model change that would ripple through the compass, voice and engine tests).
+- Issue 3 (today shows last night's trip) is planned with open decisions in DAY-TRIP.md §4.
+
+## 2026-12-14: Live moment uses a Now strip; footnote wording (Tessa, canvas comments)
+- When last night's moon is still up, a one-line Now strip at the top of the card carries it; the rise/set row is today's trip, joined by the dotted line, with no "Not up yet" middle. Considered: the footnote carrying it (option 1), the middle column carrying it (option 2). DAY-TRIP.md §4a.
+- Today's footnote: "Rises later this evening in the ENE." while the strip shows; afterwards the countdown, "Rises in 9h 37m, in the ENE." Not in the strip.
+- Other days: short and day-neutral, "Rises at noon. Sets after midnight."
+- Still open: day tag style (A beside the time / B in the title) and the Nov 24 phase wording.
+
+## 2026-12-22: "Sets tomorrow" only on today; other days name the weekday (Tessa, on the phone)
+- From Tessa's Dec 22–24 screenshots: Dec 23's and Dec 24's cards both said "↓ Sets tomorrow", which reads as relative to now, and today's live card (moon up, set 6:42 AM next morning) said only "↓ Sets".
+- Now: viewing today, a set after midnight reads "↓ Sets tomorrow", including the live column; any other day reads "↓ Sets Thu" (spoken in full, "Thursday"). `MoonTableViewModel` takes `isToday`; `UpNow.Pass.setContext` carries "tomorrow".
+- This settles the day-tag question for the set column (the day goes in the title, option B); a rise the night before is still open.
+
+## 2026-12-22: Last night's moon after midnight: sheet once a day, then a LIVE row (Tessa)
+- After midnight, while the previous day's moon is still up, a bottom sheet says so once that day, with See last night's card and Not now.
+- Closing it leaves a LIVE line in today's card, replacing the bullet footnote: "Last night's moon still up. Sets at 6:42 AM." Tapping it goes to last night's card. Once that moon sets, today's footnote returns.
+- Considered: tucking into a top-right LIVE button (too easy to miss), a side tab, a Now/Today toggle, stacked cards, and keeping it on the compass (DAY-TRIP.md §4, canvas 1–12).
+
+## 2026-12-22: The after-midnight prompt is a centred dialog, not a bottom sheet (Tessa)
+- With a sheet, the card's footnote stayed visible: showing the LIVE line there doubled the badge, and hiding it until the sheet closed swapped content on close. A centred dialog over an 85% backdrop covers the card, so the LIVE line can sit in the card from the start.
+
+## 2026-12-23: After midnight, built (Tessa)
+- Today's card keeps today's trip; last night's moon shows only as the LIVE line, plus a once-a-day dialog. Yesterday's card runs live with "↑ Rose yesterday".
+- Only a rise that has happened, while the moon is up, is dimmed; past days stay full strength.
+- "Shown once that day" is a stored day key (UserDefaults), the place's calendar day, so a relaunch doesn't show it again.
+

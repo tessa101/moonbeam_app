@@ -4,7 +4,7 @@
 > If code and this doc disagree, one of them is wrong, so fix it on purpose.
 > Items marked **TBD** are open questions to resolve before they block work.
 
-_Last updated: 2026-09-26_
+_Last updated: 2026-12-12_
 
 ---
 
@@ -62,6 +62,7 @@ to catch a moonrise over the ocean or a skyline, you need the **time** and the
 | Current location (GPS) | ➖ | V1.1, needs permission UX |
 | Date picker | ✅ | Built in Step 3 (DATE.md): ‹ / › by day, month calendar, Today chip; today ±366 days in the place's time zone |
 | Saved locations | ➖ | Later |
+| Map: where to stand | ✅ | Steps 6.1–6.3 (MAP.md), 1.1, TestFlight 1.1 (12): rise/set lines from a movable pin, turns and locks with the phone anywhere, Satellite/Explore/3D, look along the line |
 
 ## 7. Requirements
 
@@ -73,12 +74,15 @@ to catch a moonrise over the ocean or a skyline, you need the **time** and the
 - **FR3:** Direction shows as degrees + cardinal (e.g. `105° ESE`).
 - **FR4:** Geocoding failure shows a clear, recoverable error.
 - **FR5:** Illumination and phase are calculated for **tonight's local midnight** — the end of the selected day in the city's time zone. The app answers "how bright is the moon tonight?", so the value shouldn't drift as the day wears on. See ASTRONOMY.md §3.
+- **FR6:** A day owns the moon trip that **rises** on it: its rise, then the set after it, even the next morning:
+  "↓ Sets tomorrow" while viewing today, "↓ Sets Thu" on any other day. A day never starts with a set, and there's no "no moonrise" state. A rise after midnight reads
+  "tonight" only before 5 AM; later it's "tomorrow" (Tessa, 2026-12-12; DAY-TRIP.md).
 
 ### Non-functional
 
 - **NFR1 · Accuracy:** ±2 min / ±2° versus USNO for test locations.
 - **NFR2 · Performance:** Calculation < 50 ms on device.
-- **NFR3 · Offline:** Everything except geocoding works with no network.
+- **NFR3 · Offline:** Everything except geocoding and the map (MAP.md, needs map tiles) works with no network.
 - **NFR4 · Accessibility:** Full VoiceOver labels (read "east-southeast," not "ESE"), Dynamic Type, and WCAG AA contrast in light and dark mode.
 - **NFR5 · Privacy:** No analytics or tracking in V1. Location is never stored or sent anywhere except the geocoder.
 

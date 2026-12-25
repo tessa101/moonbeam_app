@@ -30,9 +30,19 @@ nonisolated struct CompassContext {
     /// targets come from, so the compass always agrees with the table.
     var moonDay: MoonDay?
 
+    /// The set the card's set column shows: the first after the day's rise,
+    /// often the next morning (`MoonTableViewModel.shownSet`). The moonset
+    /// target uses it so the lock and the card agree; `nil` falls back to
+    /// `moonDay`'s.
+    var tripSet: MoonEvent? = nil
+
     /// The selected day is the place's today. The live "Moon" target only
     /// exists then (COMPASS.md §1).
     var isToday: Bool
+
+    /// The selected day is the place's yesterday: its card runs live while
+    /// its own moon is still up after midnight (DAY-TRIP.md §4b).
+    var isYesterday = false
 
     /// Before `LocationViewModel` has pushed anything: nothing to show.
     static let empty = CompassContext(

@@ -275,6 +275,11 @@ final class CompassViewModel {
 
     @ObservationIgnored private var context = CompassContext.empty
     @ObservationIgnored private var isOnScreen = false
+
+    /// The map sheet is open and running its own heading session (MAP.md
+    /// §3.10). The heading service takes one session at a time, so the
+    /// compass's sensors pause meanwhile.
+    @ObservationIgnored private var isCoveredByMap = false
     @ObservationIgnored private var isInForeground = true
 
     /// Iterates, and so holds, the heading stream. Non-nil exactly while the
@@ -291,6 +296,20 @@ final class CompassViewModel {
     /// The pass behind `arc`. Kept so the 30 s tick only moves the moon
     /// along it, and only looks the pass up again when the moon rises or sets.
     @ObservationIgnored private var pass: MoonPass?
+
+    /// The pass the moon is on right now, whichever day it rose on. On today
+    /// after midnight it can be the previous day's, which today's card and
+    /// arc don't show (PRODUCT FR6): then `lastNightMoon` says so.
+    @ObservationIgnored private var livePass: MoonPass?
+
+    /// The previous day's moon, still up after midnight, while today is shown:
+    /// the card's LIVE line and the once-a-day dialog (DAY-TRIP.md §4b).
+    private(set) var lastNightMoon: LastNightMoon?
+
+    /// The pass the arc is drawn from, for the map: while the moon is up the
+    /// card shows this pass's rise and set ("↑ Rose"), so the map's lines
+    /// must use them too (MAP.md §3.4). Not observed, like `pass`.
+    var currentPass: MoonPass? { pass }
 
     /// The next moonrise while the moon is down, for Up now. Kept so the
     /// tick only looks it up again once it has passed.
@@ -646,6 +665,14 @@ final class CompassViewModel {
         updateSensors()
     }
 
+    /// The map sheet opened or closed: pause the sensors while it runs its
+    /// own heading session, and resume after.
+    func setCoveredByMap(_ covered: Bool) {
+        guard covered != isCoveredByMap else { return }
+        isCoveredByMap = covered
+        updateSensors()
+    }
+
     /// Where the dial's centre is against the fold (COMPASS-1.1.md §9.6).
     /// The pinned bar shows the live heading, so the sensors run while it's
     /// up, even with all of the compass below the fold (AX sizes).
@@ -741,14 +768,14 @@ final class CompassViewModel {
                     hasPassed: hasMoonrisePassed(isMoonUp: moon != nil, at: moment)
                 ))
             }
-            if let set = moonDay.set {
+            if let set = context.tripSet ?? moonDay.set {
                 rebuilt.append(CompassTarget(kind: .moonset, azimuth: set.azimuth))
             }
         }
         if let moon {
             rebuilt.append(moon)
         }
-        pass = passToDraw(isMoonUp: moon != nil, at: moment)
+        updatePasses(isMoonUp: moon != nil, at: moment)
         nextRise = nil
         updateArc(moon: moon, at: moment)
         updateUpNow(position: moonPosition, at: moment)
@@ -781,22 +808,69 @@ final class CompassViewModel {
             refreshed.append(moon)
         }
         if (moon != nil) != wasMoonUp {
-            pass = passToDraw(isMoonUp: moon != nil, at: moment)
+            updatePasses(isMoonUp: moon != nil, at: moment)
         }
         updateArc(moon: moon, at: moment)
         updateUpNow(position: moonPosition, at: moment)
         setTargets(refreshed)
     }
 
-    /// Only on today, and only while it's up (COMPASS.md §1, §3).
+    /// Only while it's up (COMPASS.md §1, §3): on today, whichever day it
+    /// rose on (Tessa keeps the dial's Now dot for last night's moon for
+    /// now, DAY-TRIP.md §4b); on yesterday, only while yesterday's own trip
+    /// is up, so its card can run live.
     private func liveMoonPosition(at moment: Date) -> MoonPosition? {
-        guard visibility.showsCompass, context.isToday, let place = context.place else { return nil }
+        guard visibility.showsCompass, context.isToday || context.isYesterday,
+              let place = context.place else { return nil }
         let position = moonService.moonPosition(for: place, at: moment)
         guard position.isUp else { return nil }
+        if context.isYesterday {
+            guard let live = moonService.moonPass(for: place, containing: moment),
+                  rose(live, onDayBefore: moment, in: place.timeZone) else { return nil }
+        }
         return position
     }
 
+    // MARK: - Whose trip (PRODUCT FR6)
+
+    /// The pass rose on today's date, so it's today's own trip.
+    private func roseToday(_ pass: MoonPass, at moment: Date, in timeZone: TimeZone) -> Bool {
+        pass.rise.date >= Self.startOfDay(for: moment, in: timeZone)
+    }
+
+    /// The pass rose on the day before `moment`'s.
+    private func rose(_ pass: MoonPass, onDayBefore moment: Date, in timeZone: TimeZone) -> Bool {
+        let today = Self.startOfDay(for: moment, in: timeZone)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else { return false }
+        return pass.rise.date >= yesterday && pass.rise.date < today
+    }
+
+    private static func startOfDay(for moment: Date, in timeZone: TimeZone) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.startOfDay(for: moment)
+    }
+
     // MARK: - Arc (DESIGN-1.1.md §3.3a)
+
+    /// The live pass, and the arc's: the live pass when it's the selected
+    /// day's own trip, else (moon down, or last night's moon on today) the
+    /// pass that starts at the selected day's moonrise.
+    private func updatePasses(isMoonUp: Bool, at moment: Date) {
+        guard visibility.showsCompass, let place = context.place else {
+            livePass = nil
+            pass = nil
+            return
+        }
+        livePass = isMoonUp ? moonService.moonPass(for: place, containing: moment) : nil
+        if let livePass, !(context.isToday && !roseToday(livePass, at: moment, in: place.timeZone)) {
+            pass = livePass
+        } else {
+            pass = passToDraw(isMoonUp: false, at: moment)
+        }
+    }
 
     /// Moon up (so today): the pass under way, whose rise may be yesterday
     /// and set tomorrow. Otherwise the pass that starts at the selected
@@ -819,7 +893,8 @@ final class CompassViewModel {
             newArc = CompassArc(
                 startAzimuth: start,
                 endAzimuth: end,
-                moonAzimuth: moon.map { pass.pathAzimuth(for: $0.azimuth, at: moment) }
+                // Last night's moon isn't on today's arc.
+                moonAzimuth: pass == livePass ? moon.map { pass.pathAzimuth(for: $0.azimuth, at: moment) } : nil
             )
         }
         if newArc != arc { arc = newArc }
@@ -841,7 +916,7 @@ final class CompassViewModel {
         if showsLocationOffPrompt, let place = context.place, let moonDay = context.moonDay {
             crossesSouth = CompassGhostGeometry.crossesSouth(latitude: place.latitude)
             rise = moonDay.rise?.azimuth
-            set = moonDay.set?.azimuth
+            set = (context.tripSet ?? moonDay.set)?.azimuth
             if context.isToday {
                 let position = moonService.moonPosition(for: place, at: moment)
                 if position.isUp {
@@ -888,8 +963,14 @@ final class CompassViewModel {
     /// read down for a moment at its rise, like the pass lookup).
     private func updateUpNow(position: MoonPosition?, at moment: Date) {
         var newUpNow: UpNow?
-        if visibility.showsCompass, context.isToday, let place = context.place {
-            if let position {
+        var newLastNight: LastNightMoon?
+        if visibility.showsCompass, context.isToday || context.isYesterday, let place = context.place {
+            var lastNightPass: MoonPass?
+            if context.isToday, position != nil, let livePass,
+               !roseToday(livePass, at: moment, in: place.timeZone) {
+                lastNightPass = livePass
+            }
+            if let position, lastNightPass == nil {
                 nextRise = nil
                 newUpNow = upNowFormatter.up(
                     azimuth: position.azimuth,
@@ -898,22 +979,33 @@ final class CompassViewModel {
                     at: moment,
                     in: place.timeZone
                 )
-            } else {
+            } else if context.isToday {
+                // Moon down, or last night's moon still up: Up now is about
+                // today's own trip (DAY-TRIP.md §4).
+                if let lastNightPass {
+                    newLastNight = upNowFormatter.lastNight(set: lastNightPass.set, in: place.timeZone)
+                }
                 if nextRise.map({ moment > $0.date.addingTimeInterval(Self.passLookupDelayAfterRise) }) ?? true {
                     nextRise = moonService.nextMoonrise(for: place, after: moment)
                 }
                 newUpNow = upNowFormatter.down(nextRise: nextRise?.date, at: moment, in: place.timeZone)
+            } else {
+                nextRise = nil
             }
         } else {
             nextRise = nil
         }
         if newUpNow != upNow { upNow = newUpNow }
+        if newLastNight != lastNightMoon { lastNightMoon = newLastNight }
         if context.isToday, let place = context.place, let day = context.moonDay {
             let actual = position ?? moonService.moonPosition(for: place, at: moment)
             let activePass = actual.isUp ? (pass ?? moonService.moonPass(for: place, containing: moment)) : nil
             let rise = actual.isUp ? nil : (nextRise ?? moonService.nextMoonrise(for: place, after: moment))
             guidance = moonVoice.message(day: day, position: actual, pass: activePass,
                 nextRise: rise, nextSet: guidanceNextSet, exactPhase: guidancePhase, at: moment)
+        } else if context.isYesterday, newUpNow?.isUp == true, let livePass, let place = context.place {
+            // Yesterday's card, live: its own moon, still up.
+            guidance = upNowFormatter.lastNight(set: livePass.set, in: place.timeZone).lineText
         } else { guidance = nil }
     }
 
@@ -1013,13 +1105,13 @@ final class CompassViewModel {
     // MARK: - Sensors (COMPASS.md §1 Sensor lifecycle)
 
     private var shouldSense: Bool {
-        visibility.showsCompass && (isOnScreen || showsPinnedBar) && isInForeground
+        visibility.showsCompass && (isOnScreen || showsPinnedBar) && isInForeground && !isCoveredByMap
     }
 
     private func updateSensors() {
         // Guidance needs a clock even for searched cities with no compass;
         // it must not start heading/location sensors just to refresh text.
-        if context.isToday, context.place != nil, isInForeground, !shouldSense {
+        if context.isToday || context.isYesterday, context.place != nil, isInForeground, !shouldSense {
             if guidanceRefreshTask == nil {
                 guidanceRefreshTask = Task { [weak self] in
                     while !Task.isCancelled {

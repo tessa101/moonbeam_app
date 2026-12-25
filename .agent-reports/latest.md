@@ -18,6 +18,214 @@ Blocked: not built or tested (Linux cloud session, no Xcode). 5 new tests and 3 
 Next (Tessa): run the full suite in Xcode; check the dimmed dot on the phone; point the phone at the moon and compare
 the heading with Up now. If they differ by more than 5-10 degrees, look at the lock's accuracy threshold.
 
+# After midnight: built (2026-12-23)
+
+## Done
+- After midnight (DAY-TRIP.md §4b, §4c), not yet compiled (cloud session, no Xcode):
+  - Today's card keeps today's own trip; last night's moon shows as a LIVE line in place of the footnote.
+  - Once-a-day centred dialog "Last night's moon is still up." (See last night's card / Not now).
+  - Yesterday's card runs live: "↑ Rose yesterday", Up now, its own set, live footnote.
+  - Dimmed rise only while the moon is up; past days not dimmed. Compass keeps its Now dot.
+  - Tests: moonbeam-appTests/LastNightMoonTests.swift.
+
+## Next
+- Tessa: pull, build, ⌘U (LastNightMoonTests, LocationViewModelCompassTests, UpNowFormatterTests,
+  MoonCardEdgeCaseTests), check on the phone after midnight.
+
+## Blocked
+- Nothing; can't build here.
+
+# Set labels: tomorrow only on today (2026-12-22)
+
+Tessa's build of 4d3d62f: the trip's set is right, but Dec 23/24 cards both said "Sets tomorrow" and today's live
+card said only "Sets". Fixed (not built here): `MoonTableViewModel(isToday:)` from `LocationViewModel.isOnToday`;
+`MoonTableFormatter.laterDaySet` gives "↓ Sets tomorrow" (today) or "↓ Sets Thu" (other days); `UpNow.Pass.setContext`
+makes the live column "↓ Sets tomorrow". Tests: `MoonTableTripTests` (today / weekday), `UpNowFormatterTests`
+(evening pass setting after midnight). Docs: PRODUCT FR6, DAY-TRIP, DECISIONS, STATUS.
+
+---
+
+# Day-card edge cases 1–2 of 3 (2026-12-12)
+
+From Tessa's other chat (Irvine testing). Not built here (no Xcode).
+Done: (1) Up now "Back late tonight" only before 5 AM, else "Rises tomorrow, 9:41 AM"; footnote doesn't repeat the
+next rise; no "No moonrise/moonset today". (2) Set column = first set after the day's rise, "↓ Sets tomorrow" when
+next day, on all cards; compass moonset target follows (`CompassContext.tripSet`); header names a principal phase on
+the day ("Full Moon · 99% lit").
+Tests: new `MoonTableTripTests`; updated `UpNowFormatterTests`, `MoonVoiceTests`, `MoonCardEdgeCaseTests`,
+`MoonTableViewModelTests`, `LocationViewModelCompassTests`.
+Next: issue 3 (today shows last night's trip), plan and decisions in docs/DAY-TRIP.md §4. Stopped here per the
+report-and-stop rule.
+
+---
+
+# TestFlight 1.1 (12) (2026-11-26)
+
+Tessa: 1.0 is live in the App Store, so the map is 1.1. `MARKETING_VERSION` 1.0 → 1.1 (app target, Debug + Release;
+test target unchanged); build stays 12. TESTFLIGHT-BUILD-12.md updated (version, App Store Connect steps, What's New
+draft), PRODUCT and DECISIONS updated. Still on the Mac: tests, archive, upload.
+
+---
+
+# TestFlight 1.0 (12) prep (2026-11-25)
+
+Tessa: the map looks good; push and prep TestFlight. All map commits were already pushed (`e1a782a`).
+Done: `CURRENT_PROJECT_VERSION` 11 → 12 (app target, Debug + Release; tests target untouched), `docs/TESTFLIGHT-BUILD-12.md`
+(scope, Mac checklist, What to Test text), PRODUCT feature row marked built.
+Blocked here (no Xcode): test suites, Release build, archive, upload. Checklist is in the build doc.
+
+---
+
+# Step 6.1i: Follow me default, 3D entry (2026-11-25)
+
+Tessa: button column placement is better; Follow me isn't on by default; in 3D the binoculars aren't obvious.
+Done (not built): far-from-place check ignores cameras over 20 km from the ground (MapKit's opening view); 3D goes
+straight to look along; 3D overview shows "Tap the binoculars to look along the … line". Tests for both.
+If Follow me still isn't on at open: next suspect is MapKit swapping the `.userLocation` position for its fallback.
+
+---
+
+# Step 6.1h: map buttons off the top bar (2026-11-25)
+
+Tessa's screenshots: 3D and look-along work (note reads ~300 ft up); the top bar's buttons overlap the style switch.
+Done (not built): the bar holds the Satellite/Explore/3D switch and Done; Follow me, turn-with-phone and look-along are
+a column of round buttons at the map's top-left, amber when on (shared inline button style).
+
+---
+
+# Step 6.1g: 3D freeze fix (2026-11-25)
+
+Tessa: 6.1f worked, then froze in 3D and couldn't come out.
+Likely: per-reading and per-frame redraws of the whole sheet plus camera re-sets mid-gesture, heavy with realistic
+terrain. Fixed (not built, not reproduced): whole-degree heading publishing, unobserved camera tracker, turning only
+after 300 ms still, 3° steps, no animation, skip when already facing. Tests: 3° steps, heading throttle.
+
+If it still freezes: note what was on (3D, binoculars, turning, Follow me) and whether the toolbar still responds.
+
+---
+
+# Step 6.1f: turn and lock at any spot (2026-11-25)
+
+Tessa: wants to drag the pin or tap a spot, then turn and lock as at her own location.
+Done (not built, no Xcode): `MoonMapViewModel` takes the `HeadingService` and runs its own session while the sheet is
+open; the compass pauses (`setCoveredByMap`) and resumes on dismiss. Lock and turn hints use the phone's heading with
+the compass's accuracy rule. Away from your location the view turns the camera in 2° steps. Tap to stand (`MapReader`);
+tap while looking along re-aims. Toolbar toggle for turning; Follow me turns it on.
+Tests: readings drive the lock, low accuracy, turning toggle and default, camera turning steps, following vs spot,
+drag keeps turning, tap to stand, look-along pauses turning.
+
+Check on the phone: drag or tap somewhere, turn, lock; does turning fight the drag; does the compass come back
+normally after Done (its entrance may replay).
+
+---
+
+# Step 6.3b: look along, drag to move (2026-11-25)
+
+Tessa: 6.2–6.3 work, but the view is high up; she liked dragging the pin to a new spot.
+Done (not built, no Xcode): in look-along the pin is the ground under the camera's eye, so dragging moves where you
+stand and the lines follow; camera 250 m (was 600) so MapKit allows more tilt; legend note with the real eye height.
+Tests: pin from the camera's eye, eye height, the note in en_US feet.
+
+Check on the phone: how low it gets now (the note says), and whether dragging feels like moving the pin.
+
+Next: Tessa's verdict. Parked: moon's path at any time; true eye level (Look Around/AR); Xcode agent handoff.
+
+---
+
+# Steps 6.2–6.3: 3D and look along the line (2026-11-24)
+
+Tessa confirmed 6.1d–e works on the phone (follow default, lock and haptic, turn hints, tags, switch).
+
+Done (two commits, not built here, no Xcode):
+- 6.2: 3D in the style switch (`.hybrid(elevation: .realistic)`), tilt to 60° when switching (not while following),
+  `MapPitchToggle`.
+- 6.3: in 3D, a binoculars button: camera behind the pin facing the selected line, 600 m / 80°; pin frozen and drawn
+  as an annotation; re-aims on Moonrise/Moonset; ends on the button, Follow me or leaving 3D.
+- Tests: styles, look-along camera maths, pin frozen, stop, leaving 3D.
+
+Try in order on the phone: (1) 3D, in Irvine and somewhere hilly or with tall buildings; (2) the binoculars. Note how
+low the view gets and whether it helps judge obstructions.
+
+Next: Tessa's verdict on 3D and look along. Parked: moon's path at any time; Xcode agent handoff (Tessa: later).
+
+---
+
+# Step 6.1d–e: builds on the phone (2026-11-24)
+
+Tessa: "it works" after `3484515` (annotationTitles on the Annotation) and `024b418` (`lineTag` rename). Not yet
+run: `MoonMapViewModelTests`, `LocationViewModelMapTests`, `BearingLineTests`, full suite. Waiting on Tessa's notes on
+the lock, haptic, tags and Follow me default. Next: 6.2 (3D).
+
+---
+
+# Step 6.1d–e: map feedback (2026-11-24)
+
+From Tessa's phone test of 6.1c (build OK, pin and lines correct):
+- Done: Follow me on by default (returns to the place once if you're over 50 km away); Moonrise/Moonset switch in
+  the legend (cells side by side, tap to select; line tags also select); "Moonrise 58°" tags on the lines near the
+  pin; lock while turning with the compass's ±5°/±8° rules, heavy haptic, line and tag amber; "Turn 23° right" /
+  "Facing it" in the legend. Selected line is now cream and the other faint, so amber only means locked.
+- Tests: `MoonMapViewModelTests` (selection, tags, follow default and far-away return, lock, turn hints),
+  `BearingLineTests` (distance), `LocationViewModelMapTests` (renamed `selected`).
+
+**Not built or tested here** (no Xcode). On the Mac: pull, ⇧⌘K, ⌘R to the phone; run the three map suites.
+
+Watch on the phone: the haptic and amber on lock; whether the tags sit well at different zooms; whether a lock can
+flicker when MapKit smooths its heading.
+
+Next: 6.2 (3D in the style switch). Parked: the moon's path at any time (MAP.md §8).
+
+---
+
+# Step 6.1b–c: map sheet (2026-11-24)
+
+Done (two commits): `MoonMapViewModel` + tests (6.1b); `MoonMapView`, rise/set cell taps, `presentMap(_:)`, the sheet
+in `LocationScreen`, `MoonTableViewModel.shownRise/shownSet`, `CompassViewModel.currentPass`, and
+`LocationViewModelMapTests` (6.1c). MAP.md, ARCHITECTURE.md, DECISIONS.md and STATUS.md updated.
+
+**Not built or tested here** (no Xcode in the cloud session). To check on the Mac:
+1. Pull `claude/youthful-darwin-8q98xy`, build and run (⌘R, iPhone 17 simulator or the phone).
+2. Tap Moonrise on the card: the satellite map should open on the place with an amber line at the rise bearing.
+3. Tests: `-only-testing:moonbeam-appTests/MoonMapViewModelTests -only-testing:moonbeam-appTests/LocationViewModelMapTests -only-testing:moonbeam-appTests/BearingLineTests`, then the full suite.
+
+Things to watch: whether the centre pin lines up with the map's true centre under the navigation bar; whether making
+the cells buttons for VoiceOver changes any accessibility-tree test; Follow me in the simulator needs a simulated
+location (Features → Location).
+
+Next: fix whatever the build turns up, then 6.2 (3D in the style switch).
+
+---
+
+# Step 6.1a: bearing line maths (2026-11-24)
+
+Done: `Features/Map/BearingLine.swift` (great-circle destination point, longitude wrap, 30 km default) and
+`moonbeam-appTests/BearingLineTests.swift` (16 cases). ARCHITECTURE.md lists `Features/Map/`.
+Earlier commit the same day: Tessa's answers in MAP.md and DECISIONS.md (entry = rise/set cells, 30 km, satellite).
+
+**Tests pass:** Tessa ran `BearingLineTests` on her Mac (xcodebuild, iPhone 17), 2026-11-24. Full suite not run. This cloud session has no Xcode or Swift toolchain. The formula was checked in Python only.
+The project uses synchronized folders, so both new files should join their targets automatically.
+
+To verify on the Mac:
+`xcodebuild test -project moonbeam-app/moonbeam-app.xcodeproj -scheme moonbeam-app -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:moonbeam-appTests/BearingLineTests`
+
+Next: 6.1b `MoonMapViewModel` (pin, style Satellite/Explore, follow me, offline, lines for the selected day, tapped
+event emphasised) with tests. Then 6.1c the sheet and rise/set cell taps.
+
+Blocked: building and testing need Tessa's Mac (or Remote Control attached to this session).
+
+---
+
+# Step 6.0: map feature spec (2026-11-24)
+
+Done: `docs/MAP.md` (new), PRODUCT.md (feature row, NFR3 now excludes the map), DECISIONS.md entry, STATUS.md line.
+Documentation only. No code, build or tests: this cloud session has no Xcode.
+
+Next: 6.1a, `BearingLine` (great-circle destination point) and `MoonMapViewModel` with Swift Testing tests, no UI.
+Then 6.1b the sheet, pin and lines; 6.1c entry button and follow-me heading. Each needs a build and test run on
+Tessa's Mac.
+
+Blocked / needs Tessa: entry button placement, line length (30 km to start), default map style, offline copy.
+
 ---
 
 # Step 5.17: Hello Luna 1.0 (11) signed Release archive (2026-10-17)

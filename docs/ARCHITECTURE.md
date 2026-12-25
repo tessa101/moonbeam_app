@@ -31,6 +31,7 @@ moonbeam-app/moonbeam-app/
 │   ├── Location/        # LocationViewModel, LocationScreen, MadlibSentence, LocationOffDialog, CalendarSheet
 │   ├── Compass/         # CompassView, CompassDial, CompassNote, CompassViewModel, CompassLock, CompassTarget, CompassContext
 │   ├── MoonTable/       # MoonCard, MoonTableViewModel, PhaseGlyph, PhaseGlyphGeometry
+│   ├── Map/             # MoonMapView (sheet), MoonMapViewModel, BearingLine (MAP.md)
 │   └── Onboarding/      # OnboardingViewModel, OnboardingView + one view per screen, OnboardingPage, OnboardingCopy
 ├── Services/
 │   ├── Moon/            # MoonService protocol + AstronomyEngineMoonService
@@ -144,6 +145,8 @@ protocol PlaceStore {                                          // @MainActor
   while location runs (COMPASS.md §1). A session also ends if its stream is cancelled or
   dropped, so an abandoned stream can't leave the sensors on.
 - All five get fake implementations for SwiftUI previews and tests.
+- The map sheet (`MoonMapViewModel`) also takes the `HeadingService`, so the map can turn and lock at any spot
+  (MAP.md §3.10). One session at a time: `LocationViewModel` pauses the compass's sensors while the sheet is open.
 - `CompassViewModel` is owned by `LocationViewModel` and fed a `CompassContext`. It never reads
   location state itself, and it takes rise/set bearings from the moon table's own `MoonDay`.
 
@@ -187,7 +190,7 @@ DESIGN-1.1.md §5), set on any exit from onboarding.
 |---|---|
 | SwiftUI | UI |
 | Observation | `@Observable` view models |
-| MapKit | City search (`MKLocalSearchCompleter`, `MKLocalSearch`) and reverse geocoding (`MKReverseGeocodingRequest`). **Settled 2026-09-25:** `CLGeocoder` and `MKMapItem.placemark` are deprecated in iOS 26 |
+| MapKit | The map sheet (SwiftUI `Map`, MAP.md). City search (`MKLocalSearchCompleter`, `MKLocalSearch`) and reverse geocoding (`MKReverseGeocodingRequest`). **Settled 2026-09-25:** `CLGeocoder` and `MKMapItem.placemark` are deprecated in iOS 26 |
 | CoreLocation | One-shot current location via `CLLocationUpdate.liveUpdates()`; authorization via `CLLocationManager` |
 | Swift Testing | Unit tests |
 

@@ -194,6 +194,17 @@ final class LocationViewModel {
     /// (SEARCH-RECENTS.md §1).
     private(set) var searchSheet: SearchSheetViewModel?
 
+    /// Settable so the view's sheet binding can dismiss it (Done, drag).
+    var isMapPresented = false
+
+    /// The "Last night's moon is still up" dialog (DAY-TRIP.md §4b): once a
+    /// day, after midnight, while the previous day's moon is still up.
+    private(set) var isLastNightDialogPresented = false
+
+    /// The open (or most recently open) map sheet's model (MAP.md §3).
+    /// Rebuilt on every `presentMap(_:)`, so the pin starts on the place.
+    private(set) var mapSheet: MoonMapViewModel?
+
     /// The compass under the moon table (COMPASS.md). Fed a
     /// `CompassContext` on every place, day or permission change, so this
     /// stays the only owner of that state.
@@ -218,6 +229,8 @@ final class LocationViewModel {
     /// Reduce Motion: "Aha" without the ride (§11.2.2). Read when it's needed.
     @ObservationIgnored private let reducesMotion: () -> Bool
     private let moonService: any MoonService
+    /// Handed to the map sheet while it's open; the compass otherwise.
+    @ObservationIgnored private let headingService: any HeadingService
     private let fetchTimeout: Duration
     private let fetchTimeoutSleep: @Sendable (Duration) async throws -> Void
     private let deviceTimeZone: TimeZone
@@ -335,6 +348,7 @@ final class LocationViewModel {
         self.connectivity = connectivity
         self.reducesMotion = reducesMotion
         self.moonService = moonService
+        self.headingService = headingService
         self.fetchTimeout = fetchTimeout
         self.fetchTimeoutSleep = fetchTimeoutSleep
         self.deviceTimeZone = deviceTimeZone
@@ -1112,6 +1126,69 @@ final class LocationViewModel {
         presentSearch()
     }
 
+    // MARK: - Last night's moon (DAY-TRIP.md §4b)
+
+    /// Call when the compass starts reporting last night's moon (it rose the
+    /// day before and is still up after midnight). Shows the dialog once
+    /// that day, on today's card; after that the card's LIVE line carries it.
+    func lastNightMoonDidAppear() {
+        guard isOnToday, compass.lastNightMoon != nil, let place,
+              let day = Self.dayKey(for: now(), in: place.timeZone),
+              onboardingStore.lastNightPromptDay != day else { return }
+        onboardingStore.lastNightPromptDay = day
+        isLastNightDialogPresented = true
+    }
+
+    /// The dialog's "See last night's card": yesterday's card, live.
+    func seeLastNightCard() {
+        isLastNightDialogPresented = false
+        previousDay()
+    }
+
+    /// The dialog's "Not now", or a tap outside it.
+    func dismissLastNightDialog() {
+        isLastNightDialogPresented = false
+    }
+
+    /// "2026-12-23", the place's calendar day: the once-a-day key.
+    static func dayKey(for date: Date, in timeZone: TimeZone) -> String? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
+        return String(format: "%04d-%02d-%02d", year, month, day)
+    }
+
+    // MARK: - Map sheet (MAP.md §3)
+
+    /// Opens the map from a tapped Moonrise or Moonset cell, with that
+    /// event's line selected. The lines are the events the card shows:
+    /// the current pass's while the moon is up ("↑ Rose"), otherwise the
+    /// selected day's, or the next one on a day without.
+    func presentMap(_ event: MoonTableFormatter.Event) {
+        guard let place, let moonTable else { return }
+        let pass: MoonPass? = if case .up(_, _, _?) = compass.upNow?.state { compass.currentPass } else { nil }
+        mapSheet = MoonMapViewModel(
+            place: place,
+            day: moonTable.day,
+            rise: pass?.rise ?? moonTable.shownRise,
+            set: pass?.set ?? moonTable.shownSet,
+            selected: event,
+            canFollowUser: lastSeenAuthState.isAuthorized,
+            connectivity: connectivity,
+            headingService: headingService
+        )
+        // One heading session at a time: the map's replaces the compass's.
+        compass.setCoveredByMap(true)
+        isMapPresented = true
+    }
+
+    /// Call from the map sheet's `onDismiss`: the compass takes the heading
+    /// back.
+    func mapDidDismiss() {
+        compass.setCoveredByMap(false)
+    }
+
     // MARK: - Search sheet (SEARCH-RECENTS.md §2)
 
     func presentSearch() {
@@ -1403,7 +1480,8 @@ final class LocationViewModel {
             moonService: moonService,
             place: place,
             day: selectedStartOfDay(for: place),
-            deviceTimeZone: deviceTimeZone
+            deviceTimeZone: deviceTimeZone,
+            isToday: isOnToday
         )
     }
 
@@ -1417,7 +1495,9 @@ final class LocationViewModel {
                 authState: locationService.authorizationState,
                 isPreciseLocationOff: locationService.isPreciseLocationOff,
                 moonDay: moonTable?.moonDay,
-                isToday: isOnToday
+                tripSet: moonTable?.shownSet,
+                isToday: isOnToday,
+                isYesterday: place.map { selectedDayOffset(for: $0) == -1 } ?? false
             )
         )
     }

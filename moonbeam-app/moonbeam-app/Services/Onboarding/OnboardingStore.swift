@@ -29,4 +29,9 @@ protocol OnboardingStore: AnyObject {
     /// access lands there again rather than on the permission-off screen
     /// (STEP-5.14 §6.4). Cleared once a city is set or location is granted.
     var endedOnNoCity: Bool { get set }
+
+    /// The day ("2026-12-23", in the place's zone) the "Last night's moon is
+    /// still up" dialog last showed, so it shows once that day and the card's
+    /// LIVE line carries it after (DAY-TRIP.md §4b). `nil` before it ever has.
+    var lastNightPromptDay: String? { get set }
 }

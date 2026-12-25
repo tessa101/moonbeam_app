@@ -151,10 +151,33 @@ struct MoonCard: View {
     /// Standard sizes reserve a line on other dates. AX uses only the
     /// guidance that is present, so an absent message leaves no empty block.
     private static let guidanceBulletSpacing: CGFloat = 6
+    private static let liveLineSpacing: CGFloat = 8
 
     @ViewBuilder
     private var guidanceLine: some View {
-        if let guidance = viewModel.compass.guidance {
+        if viewModel.isOnToday, let lastNight = viewModel.compass.lastNightMoon {
+            // Last night's moon, still up after midnight, in place of the
+            // footnote; it goes when that moon sets (DAY-TRIP.md §4b).
+            Button(action: viewModel.previousDay) {
+                HStack(alignment: .center, spacing: Self.liveLineSpacing) {
+                    LiveBadge(isSmall: true)
+                    Text(lastNight.lineText)
+                        .font(Theme.Fonts.label)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(Theme.Fonts.label)
+                        .foregroundStyle(Theme.Colors.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.row)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(lastNight.accessibilityLabel)
+            .accessibilityAddTraits(.isButton)
+        } else if let guidance = viewModel.compass.guidance {
             HStack(alignment: .firstTextBaseline, spacing: Self.guidanceBulletSpacing) {
                 Text("•")
                     .foregroundStyle(Theme.Colors.accent)
@@ -401,8 +424,8 @@ struct MoonCard: View {
     /// in height.
     private var idealWidthEventPair: some View {
         HStack(alignment: .top, spacing: Self.columnGap) {
-            column(displayedRise, isHighlighted: viewModel.highlightedCardCell == .moonrise)
-            column(displayedSet, isHighlighted: viewModel.highlightedCardCell == .moonset)
+            column(displayedRise, event: .rise, isHighlighted: viewModel.highlightedCardCell == .moonrise)
+            column(displayedSet, event: .set, isHighlighted: viewModel.highlightedCardCell == .moonset)
         }
         .fixedSize(horizontal: true, vertical: false)
     }
@@ -410,8 +433,8 @@ struct MoonCard: View {
     /// Narrow-width fallback. Each complete event gets the card's full width.
     private var stackedEventPair: some View {
         VStack(alignment: .leading, spacing: Self.columnGap) {
-            column(displayedRise, isHighlighted: viewModel.highlightedCardCell == .moonrise, fills: true)
-            column(displayedSet, isHighlighted: viewModel.highlightedCardCell == .moonset, fills: true)
+            column(displayedRise, event: .rise, isHighlighted: viewModel.highlightedCardCell == .moonrise, fills: true)
+            column(displayedSet, event: .set, isHighlighted: viewModel.highlightedCardCell == .moonset, fills: true)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -455,13 +478,13 @@ struct MoonCard: View {
     /// centred between them.
     private func threeColumns(detail: String, connector: RiseSetLayout.Connector, rung: Rung) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            column(displayedRise, isHighlighted: viewModel.highlightedCardCell == .moonrise, rung: rung)
+            column(displayedRise, event: .rise, isHighlighted: viewModel.highlightedCardCell == .moonrise, rung: rung)
                 .layoutPriority(1)
             joint(connector == .travelled ? .travelled : .dim, shows: rung.showsConnector)
             middleColumn(detail: detail, rung: rung)
                 .layoutPriority(1)
             joint(connector == .travelled ? .remaining : .dim, shows: rung.showsConnector)
-            column(displayedSet, isHighlighted: viewModel.highlightedCardCell == .moonset, rung: rung)
+            column(displayedSet, event: .set, isHighlighted: viewModel.highlightedCardCell == .moonset, rung: rung)
                 .layoutPriority(1)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -471,10 +494,10 @@ struct MoonCard: View {
     /// dotted line between them. Set is where it is with the moon up.
     private var joinedColumns: some View {
         HStack(alignment: .top, spacing: 0) {
-            column(displayedRise, isHighlighted: viewModel.highlightedCardCell == .moonrise)
+            column(displayedRise, event: .rise, isHighlighted: viewModel.highlightedCardCell == .moonrise)
                 .layoutPriority(1)
             joint(.dim, shows: true)
-            column(displayedSet, isHighlighted: viewModel.highlightedCardCell == .moonset)
+            column(displayedSet, event: .set, isHighlighted: viewModel.highlightedCardCell == .moonset)
                 .layoutPriority(1)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -485,9 +508,9 @@ struct MoonCard: View {
     /// 5.4.6c row, for when the cells don't fit hugging their ends.
     private func halfColumns(sortsForVoiceOver: Bool = false) -> some View {
         HStack(alignment: .top, spacing: Self.columnGap) {
-            column(displayedRise, isHighlighted: viewModel.highlightedCardCell == .moonrise, fills: true)
+            column(displayedRise, event: .rise, isHighlighted: viewModel.highlightedCardCell == .moonrise, fills: true)
                 .accessibilitySortPriority(sortsForVoiceOver ? Self.firstSortPriority : 0)
-            column(displayedSet, isHighlighted: viewModel.highlightedCardCell == .moonset, fills: true)
+            column(displayedSet, event: .set, isHighlighted: viewModel.highlightedCardCell == .moonset, fills: true)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -532,7 +555,25 @@ struct MoonCard: View {
             .accessibilityHidden(true)
     }
 
+    /// Yesterday's card while its own moon is still up after midnight: its
+    /// rise is from the night before (Tessa, 2026-12-22).
+    static let roseYesterdayTitle = "↑ Rose yesterday"
+
+    /// A rise that has already happened, while the moon is up, recedes
+    /// (DAY-TRIP.md §4b). Past days keep full strength.
+    private static let pastOpacity = 0.6
+
     private var displayedRise: MoonTableViewModel.Column {
+        // Only today's card shows the live pass's ends; yesterday's live card
+        // keeps its own trip, its rise retitled (DAY-TRIP.md §4b).
+        guard viewModel.isOnToday else {
+            guard viewModel.compass.upNow?.isUp == true else { return table.rise }
+            return MoonTableViewModel.Column(
+                title: Self.roseYesterdayTitle,
+                detail: table.rise.detail,
+                accessibilityLabel: "Rose yesterday. " + table.rise.accessibilityLabel
+            )
+        }
         guard case let .up(_, _, pass?) = viewModel.compass.upNow?.state else { return table.rise }
         return MoonTableViewModel.Column(
             title: "↑ Rose",
@@ -546,9 +587,10 @@ struct MoonCard: View {
     }
 
     private var displayedSet: MoonTableViewModel.Column {
-        guard case let .up(_, _, pass?) = viewModel.compass.upNow?.state else { return table.set }
+        guard viewModel.isOnToday, case let .up(_, _, pass?) = viewModel.compass.upNow?.state else { return table.set }
         return MoonTableViewModel.Column(
-            title: "↓ Sets",
+            // "↓ Sets tomorrow" for a set after midnight (Tessa, 2026-12-22).
+            title: pass.setContext.map { "↓ Sets \($0)" } ?? "↓ Sets",
             detail: .time(pass.setTime, timeZone: nil, direction: pass.setDirection),
             accessibilityLabel: pass.setAccessibilityLabel
         )
@@ -560,10 +602,12 @@ struct MoonCard: View {
     /// next one ("Sun 12:20 AM") where the direction goes.
     ///
     /// - Parameters:
+    ///   - event: which map line a tap opens (MAP.md §3.1).
     ///   - rung: the three columns' text step; `nil` as built.
     ///   - fills: takes half the row (as built) rather than hugging.
     private func column(
         _ column: MoonTableViewModel.Column,
+        event: MoonTableFormatter.Event,
         isHighlighted: Bool,
         rung: Rung? = nil,
         fills: Bool = false
@@ -604,13 +648,25 @@ struct MoonCard: View {
                 }
             }
         }
+        .opacity(event == .rise && viewModel.compass.upNow?.isUp == true ? Self.pastOpacity : 1)
         // Filled to the row's height, top first: 5.4.6b centred the shorter
         // cell, which set its label ~5 pt low.
         .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity, alignment: .topLeading)
         .modifier(CellStyle(isHighlighted: isHighlighted, restingFill: .clear))
+        // MAP.md §3.1 (Tessa, 2026-11-24): a tap opens the map. A gesture
+        // rather than a Button, so the cell's layout and look don't change.
+        .contentShape(.rect)
+        .onTapGesture { viewModel.presentMap(event) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(column.accessibilityLabel)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Self.opensMapHint)
+        .accessibilityAction { viewModel.presentMap(event) }
     }
+
+    /// VoiceOver's hint on the Moonrise and Moonset cells.
+    static let opensMapHint = "Opens the map"
+
 
     /// The middle column (7a): the phase glyph in the label's slot, on the
     /// connector; "Up now" a step under the times; the live bearing. Locked

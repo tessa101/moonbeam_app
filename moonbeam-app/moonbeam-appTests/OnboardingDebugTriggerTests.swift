@@ -28,6 +28,7 @@ struct OnboardingDebugTriggerTests {
     /// Counts writes, so "never writes" means never, not "wrote the same
     /// value back".
     private final class RecordingOnboardingStore: OnboardingStore {
+        var lastNightPromptDay: String?
         private(set) var writeCount = 0
         var isOnboardingCompleted: Bool {
             didSet { writeCount += 1 }
