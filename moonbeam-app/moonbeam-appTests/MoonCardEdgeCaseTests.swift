@@ -51,7 +51,8 @@ struct MoonCardEdgeCaseTests {
             guard case .time = table.set.detail else {
                 Issue.record("Expected tomorrow's set"); return
             }
-            #expect(table.set.title == MoonTableFormatter.setsTomorrowTitle)
+            let set = try #require(table.shownSet)
+            #expect(table.set.title == MoonTableFormatter().setsTitle(on: set.date, in: here.timeZone))
         case .noEvents:
             for column in [table.rise, table.set] {
                 guard case let .missing(text, next) = column.detail else {

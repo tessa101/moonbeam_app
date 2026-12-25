@@ -32,7 +32,7 @@ struct LocationScreen: View {
 
     private static let bottomBarAnimation = Animation.easeInOut(duration: 0.3)
     /// The last-night dialog fades in and out (DAY-TRIP.md §4b).
-    private static let lastNightDialogFade = 0.25
+    private static let lastNightDialogFade = LastNightCardSlide.dialogFadeDuration
     /// The Back swipe: it starts this close to the leading edge and travels
     /// at least this far, like the system's edge swipe.
     private static let backSwipeEdgeWidth: CGFloat = 24
@@ -269,6 +269,10 @@ struct LocationScreen: View {
                 // that load-in, and fades out as the card arrives.
                 ZStack(alignment: .top) {
                     PlaceCardRegion(viewModel: viewModel, layer: .card)
+                        .modifier(LastNightCardSlide(
+                            move: viewModel.lastNightMove,
+                            showLastNightCard: showLastNightCard
+                        ))
                         .contentLoadIn(.card, generation: viewModel.cardLoadInGeneration)
                     PlaceCardRegion(viewModel: viewModel, layer: .placeholder)
                 }
@@ -489,6 +493,13 @@ struct LocationScreen: View {
     }
 
     // MARK: - Actions
+
+    /// Part way through the slide. The new date is announced, as for ‹ and ›
+    /// (DATE.md §5).
+    private func showLastNightCard() {
+        viewModel.showLastNightCard()
+        AccessibilityNotification.Announcement(viewModel.dateAccessibilityValue).post()
+    }
 
     /// §4: "Finding your location", once per launch.
     private func announcePhaseCycle() {

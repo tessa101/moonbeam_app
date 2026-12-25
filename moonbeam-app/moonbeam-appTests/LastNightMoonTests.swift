@@ -117,10 +117,50 @@ struct LastNightMoonTests {
 
         viewModel.seeLastNightCard()
 
+        // Today's card is still there to slide away.
         #expect(!viewModel.isLastNightDialogPresented)
+        #expect(viewModel.lastNightMove == .fromDialog)
+        #expect(viewModel.isOnToday)
+
+        viewModel.showLastNightCard()
+
+        #expect(viewModel.lastNightMove == nil)
         #expect(!viewModel.isOnToday)
         #expect(viewModel.compass.upNow?.isUp == true)
         #expect(viewModel.compass.guidance?.hasPrefix("Last night's moon still up.") == true)
+    }
+
+    @Test("The LIVE line moves one day back, however often it's tapped")
+    func openLastNightCardOnce() async {
+        let viewModel = Self.makeViewModel(at: Self.date(23, 0, 30))
+        await viewModel.start()
+
+        viewModel.openLastNightCard()
+        viewModel.openLastNightCard()
+        #expect(viewModel.lastNightMove == .fromLiveLine)
+
+        viewModel.showLastNightCard()
+        viewModel.showLastNightCard()
+        #expect(viewModel.dateLabel.contains("Dec 22"))
+    }
+
+    @Test("A day change during the slide wins")
+    func dayChangeDuringMove() async {
+        let viewModel = Self.makeViewModel(at: Self.date(23, 0, 30))
+        await viewModel.start()
+
+        viewModel.openLastNightCard()
+        viewModel.nextDay()
+        viewModel.showLastNightCard()
+
+        #expect(viewModel.lastNightMove == nil)
+        #expect(viewModel.dateLabel.contains("Dec 24"))
+    }
+
+    @Test("The slide waits for the dialog to fade, not for the LIVE line")
+    func slideDelay() {
+        #expect(LastNightCardSlide.startDelay(for: .fromDialog) == LastNightCardSlide.dialogFadeDuration)
+        #expect(LastNightCardSlide.startDelay(for: .fromLiveLine) == 0)
     }
 
     @Test("6:50 AM: it has set, so no LIVE line and no dialog")

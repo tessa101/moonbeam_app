@@ -158,38 +158,24 @@ struct MoonCard: View {
         if viewModel.isOnToday, let lastNight = viewModel.compass.lastNightMoon {
             // Last night's moon, still up after midnight, in place of the
             // footnote; it goes when that moon sets (DAY-TRIP.md §4b).
-            Button(action: viewModel.previousDay) {
-                HStack(alignment: .center, spacing: Self.liveLineSpacing) {
-                    LiveBadge(isSmall: true)
-                    Text(lastNight.lineText)
-                        .font(Theme.Fonts.label)
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(Theme.Fonts.label)
-                        .foregroundStyle(Theme.Colors.accent)
-                        .accessibilityHidden(true)
-                }
-            }
-            .buttonStyle(.row)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(lastNight.accessibilityLabel)
-            .accessibilityAddTraits(.isButton)
+            liveLine(lastNight.lineText, action: viewModel.openLastNightCard)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(lastNight.accessibilityLabel)
+                .accessibilityAddTraits(.isButton)
         } else if let guidance = viewModel.compass.guidance {
-            HStack(alignment: .firstTextBaseline, spacing: Self.guidanceBulletSpacing) {
-                Text("•")
-                    .foregroundStyle(Theme.Colors.accent)
-                    .accessibilityHidden(true)
-                Text(guidance)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if !viewModel.isOnToday, viewModel.compass.upNow?.isUp == true {
+                // Last night's card, live: over a hidden copy of today's LIVE
+                // line with the same words, so both cards are the same height
+                // and the compass stays put between them (DAY-TRIP.md §4d).
+                ZStack(alignment: .topLeading) {
+                    liveLine(guidance, action: {})
+                        .hidden()
+                        .accessibilityHidden(true)
+                    guidanceText(guidance)
+                }
+            } else {
+                guidanceText(guidance)
             }
-            .font(Theme.Fonts.label)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(guidance)
         } else if !dynamicTypeSize.isAccessibilitySize {
             Text(" ")
                 .font(Theme.Fonts.label)
@@ -197,6 +183,40 @@ struct MoonCard: View {
                 .hidden()
                 .accessibilityHidden(true)
         }
+    }
+
+    private func liveLine(_ text: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: Self.liveLineSpacing) {
+                LiveBadge(isSmall: true)
+                Text(text)
+                    .font(Theme.Fonts.label)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(Theme.Fonts.label)
+                    .foregroundStyle(Theme.Colors.accent)
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(.row)
+    }
+
+    private func guidanceText(_ guidance: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Self.guidanceBulletSpacing) {
+            Text("•")
+                .foregroundStyle(Theme.Colors.accent)
+                .accessibilityHidden(true)
+            Text(guidance)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(Theme.Fonts.label)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(guidance)
     }
 
     private var cardShape: RoundedRectangle {
@@ -555,9 +575,11 @@ struct MoonCard: View {
             .accessibilityHidden(true)
     }
 
-    /// Yesterday's card while its own moon is still up after midnight: its
-    /// rise is from the night before (Tessa, 2026-12-22).
-    static let roseYesterdayTitle = "↑ Rose yesterday"
+    /// Yesterday's card while its own moon is still up after midnight. Only
+    /// "Rose": the rise is on the card's own date, and "Rose yesterday"
+    /// wrapped and set its column a line low (Tessa, 2026-12-24). VoiceOver
+    /// still says yesterday.
+    static let roseTitle = "↑ Rose"
 
     /// A rise that has already happened, while the moon is up, recedes
     /// (DAY-TRIP.md §4b). Past days keep full strength.
@@ -569,14 +591,14 @@ struct MoonCard: View {
         guard viewModel.isOnToday else {
             guard viewModel.compass.upNow?.isUp == true else { return table.rise }
             return MoonTableViewModel.Column(
-                title: Self.roseYesterdayTitle,
+                title: Self.roseTitle,
                 detail: table.rise.detail,
                 accessibilityLabel: "Rose yesterday. " + table.rise.accessibilityLabel
             )
         }
         guard case let .up(_, _, pass?) = viewModel.compass.upNow?.state else { return table.rise }
         return MoonTableViewModel.Column(
-            title: "↑ Rose",
+            title: Self.roseTitle,
             detail: .time(
                 pass.riseTime,
                 timeZone: nil,
@@ -589,7 +611,7 @@ struct MoonCard: View {
     private var displayedSet: MoonTableViewModel.Column {
         guard viewModel.isOnToday, case let .up(_, _, pass?) = viewModel.compass.upNow?.state else { return table.set }
         return MoonTableViewModel.Column(
-            // "↓ Sets tomorrow" for a set after midnight (Tessa, 2026-12-22).
+            // "↓ Sets Thu" for a set after midnight.
             title: pass.setContext.map { "↓ Sets \($0)" } ?? "↓ Sets",
             detail: .time(pass.setTime, timeZone: nil, direction: pass.setDirection),
             accessibilityLabel: pass.setAccessibilityLabel

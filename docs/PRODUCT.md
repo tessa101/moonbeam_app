@@ -75,7 +75,7 @@ to catch a moonrise over the ocean or a skyline, you need the **time** and the
 - **FR4:** Geocoding failure shows a clear, recoverable error.
 - **FR5:** Illumination and phase are calculated for **tonight's local midnight** — the end of the selected day in the city's time zone. The app answers "how bright is the moon tonight?", so the value shouldn't drift as the day wears on. See ASTRONOMY.md §3.
 - **FR6:** A day owns the moon trip that **rises** on it: its rise, then the set after it, even the next morning:
-  "↓ Sets tomorrow" while viewing today, "↓ Sets Thu" on any other day. A day never starts with a set, and there's no "no moonrise" state. A rise after midnight reads
+  "↓ Sets Thu", always the short weekday so it stays on one line. A day never starts with a set, and there's no "no moonrise" state. A rise after midnight reads
   "tonight" only before 5 AM; later it's "tomorrow" (Tessa, 2026-12-12; DAY-TRIP.md).
 
 ### Non-functional

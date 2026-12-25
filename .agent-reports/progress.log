@@ -735,3 +735,4 @@
 04:50 after-midnight build written (compass live/trip split, LIVE line, dialog, yesterday live, tests); not compiled here
 2026-12-23 17:58 UTC passed moonrise lock: code, tests and docs written; NOT built or tested (no Xcode in cloud session); committing
 2026-12-25 03:36 UTC lock margin: code, tests and docs written; NOT built or tested (no Xcode in cloud session); committing
+2026-12-25 03:42 UTC card labels + last-night slide: written on top of the youthful-darwin merge; NOT built or tested; committing

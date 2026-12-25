@@ -1,3 +1,15 @@
+# Card: one-line labels and a slide to last night's card (2026-12-25)
+
+Done: merged `claude/youthful-darwin-8q98xy` (the build on Tessa's phone) into this branch. "↓ Sets Fri" and "↑ Rose"
+replace the two labels that wrapped. The dialog's button and the LIVE line slide today's card out to the right and last
+night's in from the left; both cards are the same height, so the compass doesn't jump (DAY-TRIP.md §4d).
+
+Blocked: not built or tested (Linux cloud session, no Xcode), like the two compass changes below.
+
+Next (Tessa): full suite in Xcode; check the slide on the phone after midnight, and with Reduce Motion on.
+
+---
+
 # Compass: the lock shows its possible error (2026-12-25)
 
 Done: the lock text ends with the reported heading error ("Moon · 71° ENE, ±18°"), spoken too. Docs updated.

@@ -5,6 +5,15 @@
 
 ---
 
+### 2026-12-24 · Card: weekday labels, and a slide to last night's card (Tessa)
+- **Decision:** "↓ Sets Fri" in place of "↓ Sets tomorrow", "↑ Rose" in place of "↑ Rose yesterday", so every column's
+  label is one line. Going to last night's card slides today's off to the right and last night's in from the left
+  (DAY-TRIP.md §4d).
+- **Why one card, not two side by side:** `MoonCard` draws from the live view model, so an outgoing copy would show the
+  new day's values as it left.
+- **Considered:** reserving two label lines in every column (looser card on every day); sliding on every ‹ › (slows
+  stepping through days).
+
 ### 2026-12-25 · Compass: the lock shows its possible error (Tessa)
 - **Decision:** the lock text ends with iOS's reported heading accuracy, "Moon · 71° ENE, ±18°". Rounded up, so it never
   claims better than reported. Lock thresholds are unchanged.

@@ -201,6 +201,16 @@ final class LocationViewModel {
     /// day, after midnight, while the previous day's moon is still up.
     private(set) var isLastNightDialogPresented = false
 
+    /// Where a move to last night's card was asked for.
+    enum LastNightMove: Equatable {
+        case fromDialog
+        case fromLiveLine
+    }
+
+    /// A move to last night's card under way, for its slide (DAY-TRIP.md
+    /// §4d). The day changes in `showLastNightCard()`, part way through.
+    private(set) var lastNightMove: LastNightMove?
+
     /// The open (or most recently open) map sheet's model (MAP.md §3).
     /// Rebuilt on every `presentMap(_:)`, so the pin starts on the place.
     private(set) var mapSheet: MoonMapViewModel?
@@ -1142,7 +1152,25 @@ final class LocationViewModel {
     /// The dialog's "See last night's card": yesterday's card, live.
     func seeLastNightCard() {
         isLastNightDialogPresented = false
-        previousDay()
+        startLastNightMove(.fromDialog)
+    }
+
+    /// The card's LIVE line: the same move.
+    func openLastNightCard() {
+        startLastNightMove(.fromLiveLine)
+    }
+
+    private func startLastNightMove(_ move: LastNightMove) {
+        guard isOnToday, lastNightMove == nil else { return }
+        lastNightMove = move
+    }
+
+    /// Call once today's card is off screen: steps back to yesterday. If the
+    /// day was changed some other way meanwhile, that wins.
+    func showLastNightCard() {
+        guard lastNightMove != nil else { return }
+        lastNightMove = nil
+        if isOnToday { previousDay() }
     }
 
     /// The dialog's "Not now", or a tap outside it.

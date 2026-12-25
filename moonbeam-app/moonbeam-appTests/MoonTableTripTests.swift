@@ -9,7 +9,7 @@ import Testing
 
 /// A day owns the trip that rises on it (Tessa, 2026-12-12): the set column
 /// shows the set after the day's rise, never this morning's set from the trip
-/// before. A next-morning set reads "Sets tomorrow" only while viewing today;
+/// before. A next-morning set is spoken as "tomorrow" only while viewing today;
 /// any other day names the weekday, "Sets Wed" (Tessa, 2026-12-22). The
 /// header names a principal phase that falls on the day, so it agrees with
 /// the footnote.
@@ -46,13 +46,13 @@ struct MoonTableTripTests {
 
     // MARK: - Set column
 
-    @Test("Viewing today, an evening rise's next-morning set reads Sets tomorrow")
-    func setsTomorrowOnToday() {
+    @Test("Viewing today, an evening rise's next-morning set names the weekday, spoken as tomorrow")
+    func setsWeekdayOnToday() {
         let table = Self.table(on: 24, isToday: true)
         let set = Self.date(25, 6, 46)
 
         #expect(table.shownSet == MoonEvent(date: set, azimuth: 301))
-        #expect(table.set.title == "↓ Sets tomorrow")
+        #expect(table.set.title == "↓ Sets Wed")
         #expect(table.set.detail == .time(Self.formatter.timeText(set, in: Self.zone), timeZone: nil, direction: "301° WNW"))
         #expect(table.set.accessibilityLabel.hasPrefix("Moonset tomorrow at 6:46\u{202F}AM"))
     }

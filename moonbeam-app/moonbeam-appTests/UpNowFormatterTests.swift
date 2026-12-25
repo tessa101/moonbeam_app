@@ -68,7 +68,7 @@ nonisolated struct UpNowFormatterTests {
     }
 
     /// Dec 22 in Irvine, 7:18 PM: up since 3:20 PM, setting 6:42 AM the next
-    /// morning. The card titles it "↓ Sets tomorrow" (Tessa, 2026-12-22).
+    /// morning. The card titles it "↓ Sets Sat" and speaks "tomorrow".
     @Test("Up in the evening: a set after midnight is tomorrow's")
     func upSetsTomorrow() throws {
         let evening = MoonPass(
@@ -81,7 +81,7 @@ nonisolated struct UpNowFormatterTests {
             Issue.record("Expected the moon up with its pass")
             return
         }
-        #expect(pass.setContext == "tomorrow")
+        #expect(pass.setContext == "Sat")
         #expect(pass.setAccessibilityLabel == "Moonset, tomorrow, 6:42\(Self.nbsp)AM.")
         #expect(pass.riseContext == nil)
     }

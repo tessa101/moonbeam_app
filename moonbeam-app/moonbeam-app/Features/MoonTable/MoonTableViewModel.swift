@@ -80,7 +80,7 @@ final class MoonTableViewModel {
     ///   - deviceTimeZone: the phone's zone, which decides whether times
     ///     carry the place's zone abbreviation (§11 Q3).
     ///   - isToday: the day is the place's today, so a set after midnight
-    ///     reads "Sets tomorrow"; on other days it names the weekday.
+    ///     is spoken as "tomorrow"; on other days as the weekday.
     init(
         moonService: any MoonService,
         place: Place,
@@ -192,8 +192,8 @@ final class MoonTableViewModel {
         return later().flatMap { $0.date > rise.date ? $0 : nil }
     }
 
-    /// The set column for the trip's set: "↓ Sets tomorrow" (today) or
-    /// "↓ Sets Thu" (other days) when it falls after the selected day.
+    /// The set column for the trip's set: "↓ Sets Thu" when it falls after
+    /// the selected day (spoken "tomorrow" on today).
     ///
     /// - Parameter laterDay: the title and spoken day for a set on a later
     ///   day; `nil` for one the same day.

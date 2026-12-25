@@ -25,7 +25,7 @@ nonisolated struct UpNow: Equatable {
         /// "1:28 PM", the next set.
         let setTime: TimeText
         let riseContext: String?
-        /// "tomorrow" when the set is after midnight: "↓ Sets tomorrow".
+        /// "Thu" when the set is after midnight: "↓ Sets Thu".
         let setContext: String?
         let riseDirection: String
         let setDirection: String

@@ -59,7 +59,7 @@ nonisolated struct UpNowFormatter {
                 riseTime: times.timeText(pass.rise.date, in: timeZone),
                 setTime: times.timeText(pass.set.date, in: timeZone),
                 riseContext: Self.isPreviousDay(pass.rise.date, relativeTo: now, in: timeZone) ? "last night" : nil,
-                setContext: Self.isNextDay(pass.set.date, relativeTo: now, in: timeZone) ? MoonTableFormatter.tomorrowContext : nil,
+                setContext: Self.isNextDay(pass.set.date, relativeTo: now, in: timeZone) ? times.shortWeekday(pass.set.date, in: timeZone) : nil,
                 riseDirection: compass.bearing(for: pass.rise.azimuth),
                 setDirection: compass.bearing(for: pass.set.azimuth),
                 riseAccessibilityLabel: Self.riseAccessibilityLabel(pass.rise.date, relativeTo: now, times: times, in: timeZone),

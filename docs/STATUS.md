@@ -1,5 +1,7 @@
 # Status & Handoff
 
+_Weekday labels and the slide to last night's card, 2026-12-25 (branch `claude/relaxed-johnson-azxkl1`, which now includes `claude/youthful-darwin-8q98xy`): DAY-TRIP.md §4d. Four tests added or extended in `LastNightMoonTests`; label tests updated. **Not built or tested** (no Xcode in the cloud session). Next: full suite; on the phone after midnight, check the slide from the dialog and from the LIVE line, that the compass stays put, and Reduce Motion._
+
 _Lock shows its possible error, 2026-12-25 (branch `claude/relaxed-johnson-azxkl1`): "Moon · 71° ENE, ±18°" on the lock pill and pinned bar, spoken as "give or take 18 degrees" (COMPASS.md §1, DECISIONS.md). 2 new tests, 3 updated. **Not built or tested** (no Xcode in the cloud session). Next: full suite; check the longer pill and pinned bar on the SE and at AX sizes; compare with Apple's Compass on the phone._
 
 _Passed moonrise doesn't lock, 2026-12-23 (branch `claude/relaxed-johnson-azxkl1`): once the moon is up from today's moonrise, the compass no longer locks onto Moonrise and dims its dot (COMPASS.md §1, DECISIONS.md). 5 new tests, 3 existing ones moved to a Moonset lock. **Not built or tested:** written in a Linux cloud session with no Xcode. Next: run the suite, check the dimmed dot on the phone, and compare the heading with Up now while pointing at the moon (possible compass error, open)._

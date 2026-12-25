@@ -101,22 +101,29 @@ nonisolated struct MoonTableFormatter {
 
     /// The set column when the day's trip sets after the selected day: a day
     /// owns the trip that rises on it, so its set can fall the next morning
-    /// (Tessa, 2026-12-12). "Tomorrow" only while viewing today; any other
-    /// day names the weekday, so Dec 23's card doesn't say "tomorrow" about
-    /// Dec 24 (Tessa, 2026-12-22).
-    static let setsTomorrowTitle = "↓ Sets tomorrow"
+    /// (Tessa, 2026-12-12). Always the short weekday on screen: "↓ Sets
+    /// tomorrow" wrapped and set its column a line low (Tessa, 2026-12-24).
+    func setsTitle(on date: Date, in timeZone: TimeZone) -> String {
+        "↓ Sets \(shortWeekday(date, in: timeZone))"
+    }
+
+    /// "Thu", in the place's zone.
+    func shortWeekday(_ date: Date, in timeZone: TimeZone) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).weekday(.abbreviated))
+    }
 
     /// Spoken after the event name for a set on the next day, viewing
     /// today: "Moonset tomorrow at 6:46 AM, …".
     static let tomorrowContext = "tomorrow"
 
     /// The set column's title and spoken day for a set after the selected
-    /// day: "↓ Sets tomorrow" / "tomorrow" when `saysTomorrow`, else
-    /// "↓ Sets Thu" / "Thursday" in the place's zone.
+    /// day: "↓ Sets Thu", and "tomorrow" when `saysTomorrow`, else
+    /// "Thursday", in the place's zone.
     func laterDaySet(_ date: Date, in timeZone: TimeZone, saysTomorrow: Bool) -> (title: String, spoken: String) {
-        if saysTomorrow { return (Self.setsTomorrowTitle, Self.tomorrowContext) }
+        let title = setsTitle(on: date, in: timeZone)
+        if saysTomorrow { return (title, Self.tomorrowContext) }
         let style = Date.FormatStyle(locale: locale, timeZone: timeZone)
-        return ("↓ Sets \(date.formatted(style.weekday(.abbreviated)))", date.formatted(style.weekday(.wide)))
+        return (title, date.formatted(style.weekday(.wide)))
     }
 
 

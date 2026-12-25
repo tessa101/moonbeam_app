@@ -117,3 +117,15 @@ Tessa thinks option 5, the bottom sheet, might work. Prototype 12 on the canvas:
   yesterday's live card. Past days are not dimmed: you went there on purpose.
 - The compass keeps its "Now" moon dot for last night's moon for now; Tessa may remove it after trying it.
 
+## 4d. Day names on one line, and the move to last night's card (Tessa, 2026-12-24)
+
+From Tessa's screenshots and recording at 6:13 AM on Dec 24. Supersedes "↓ Sets tomorrow" and "↑ Rose yesterday" above.
+- **Labels:** both wrapped to two lines and set their column a line lower than the others. On screen a later set always
+  has the short weekday ("↓ Sets Fri"), and last night's card says just "↑ Rose" (its rise is on the card's own date).
+  VoiceOver still says "tomorrow" and "yesterday".
+- **Move:** the card changed in one frame and the compass jumped, because last night's card was shorter. Now, from the
+  dialog's button or the LIVE line, today's card slides off to the right (0.22 s) and last night's slides in from the
+  left (0.38 s), the ‹ side. From the dialog it starts once the dialog has faded (0.25 s). The compass stays put: last
+  night's card keeps the LIVE line's height. Reduce Motion: a fade, no slide.
+- ‹ and › still change the day in place.
+- Open: the date in the sentence changes at once, while the card is off screen.
